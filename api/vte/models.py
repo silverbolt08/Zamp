@@ -1,0 +1,10 @@
+from enum import Enum
+
+
+class DocType(str, Enum):
+    GST_CERTIFICATE = "GST_CERTIFICATE"
+    PAN_CARD = "PAN_CARD"
+    BANK_PROOF = "BANK_PROOF"
+    ADDRESS_PROOF = "ADDRESS_PROOF"
+    VAT_CERTIFICATE = "VAT_CERTIFICATE"
+    UNKNOWN = "UNKNOWN"
