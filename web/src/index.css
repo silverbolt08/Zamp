@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Direction: a well-kept public register, not an analytics dashboard
+ * (see DECISIONS.md). Colours live here as custom properties and are exposed to Tailwind
+ * below, so `bg-page`, `text-ink`, `text-pass`, `bg-pass-soft` and so on are the only
+ * colour utilities available. Every fg/soft pair is WCAG AA (>= 4.5:1) as text on its soft
+ * background and on white. Status colour is never the only signal: always pair it with an
+ * icon and a written label.
+ */
+:root {
+  /* Surfaces and ink */
+  --page: #ffffff;
+  --ground: #f4f5f7;
+  --ink: #172033;
+  --ink-muted: #4f5869;
+  --line: #d5d9e0;
+  --line-strong: #8c94a3;
+  --brand: #22408c;
+  --focus: #22408c;
+
+  /* Check status: pass / warn / fail */
+  --pass: #1d6b3c;
+  --pass-soft: #e5f2ea;
+  --warn: #8a4b00;
+  --warn-soft: #fcefd9;
+  --fail: #a4231c;
+  --fail-soft: #fbe6e4;
+
+  /* Decision: APPROVED / PENDING (awaiting vendor = soft fill, awaiting staff = soft fill
+     plus a solid border in the same hue) / REJECTED */
+  --approved: #155c33;
+  --approved-soft: #ddefe3;
+  --pending: #7e4600;
+  --pending-soft: #fbebcf;
+  --rejected: #931b16;
+  --rejected-soft: #f9dfdc;
+
+  /* Check not run (skipped because a dependency failed, or not reached yet) */
+  --not-run: #4f5869;
+  --not-run-soft: #eceef2;
+}
+
+/* Drop Tailwind's default palette so only the tokens above can be used. */
+@theme {
+  --color-*: initial;
+}
+
+@theme inline {
+  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Classic typographic scale: 12 14 16 18 21 24 30 36 48 */
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.4;
+
+  --color-page: var(--page);
+  --color-ground: var(--ground);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-brand: var(--brand);
+  --color-focus: var(--focus);
+
+  --color-pass: var(--pass);
+  --color-pass-soft: var(--pass-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-fail: var(--fail);
+  --color-fail-soft: var(--fail-soft);
+
+  --color-approved: var(--approved);
+  --color-approved-soft: var(--approved-soft);
+  --color-pending: var(--pending);
+  --color-pending-soft: var(--pending-soft);
+  --color-rejected: var(--rejected);
+  --color-rejected-soft: var(--rejected-soft);
+
+  --color-not-run: var(--not-run);
+  --color-not-run-soft: var(--not-run-soft);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

@@ -50,15 +50,19 @@ services:
         condition: service_healthy
 
   web:
-    # web/ lands in Task 4; Task 4 removes this profile.
-    profiles: ["web"]
     image: node:22
     working_dir: /app
-    command: npm run dev -- --host
+    # Installs Linux deps inside the container; the anonymous volume keeps them apart from
+    # the host's (Windows) web/node_modules.
+    command: sh -c "npm ci && npm run dev -- --host"
+    environment:
+      VITE_API_PROXY: http://api:8000
+      VITE_WATCH_POLLING: "true"
     ports:
       - "5173:5173"
     volumes:
       - ./web:/app
+      - /app/node_modules
     depends_on:
       - api
 
