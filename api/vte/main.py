@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import sys
 from contextlib import asynccontextmanager
@@ -13,43 +14,58 @@ log = logging.getLogger(__name__)
 
 if sys.platform == "win32":
     # psycopg's async mode cannot run on the default Proactor loop (local dev on Windows).
-    import asyncio
-
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+
+STARTUP_TIMEOUT_S = 5
+
+
+async def _safely(label: str, coro) -> None:
+    try:
+        await coro
+    except Exception:
+        log.exception("error during shutdown: %s", label)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Startup failures are not retried in-process: restart the api once the database is up.
+    # On failure the backend's app.state attribute stays None and its (closed) module-level
+    # pool/driver stays in place, so health keeps reporting "down" truthfully.
     app.state.pool = None
     app.state.checkpointer_pool = None
     app.state.checkpointer = None
     app.state.driver = None
+    pool = get_pool()
+    cp_pool = None
     try:
-        pool = get_pool()
-        await pool.open(wait=True, timeout=5)
-        app.state.pool = pool
+        await pool.open(wait=True, timeout=STARTUP_TIMEOUT_S)
         await apply_schema(pool)
         cp_pool = make_checkpointer_pool()
-        await cp_pool.open(wait=True, timeout=5)
-        app.state.checkpointer_pool = cp_pool
+        await cp_pool.open(wait=True, timeout=STARTUP_TIMEOUT_S)
         saver = AsyncPostgresSaver(cp_pool)
         await saver.setup()
-        app.state.checkpointer = saver
+        app.state.pool, app.state.checkpointer_pool, app.state.checkpointer = pool, cp_pool, saver
     except Exception:
         log.exception("Postgres unavailable at startup; continuing (health will report down)")
+        await _safely("close pool", pool.close())
+        if cp_pool is not None:
+            await _safely("close checkpointer pool", cp_pool.close())
+    driver = get_driver()
     try:
-        driver = get_driver()
+        async with asyncio.timeout(STARTUP_TIMEOUT_S):
+            await ensure_constraints(driver)
         app.state.driver = driver
-        await ensure_constraints(driver)
     except Exception:
         log.exception("Neo4j unavailable at startup; continuing (health will report down)")
+        await _safely("close driver", driver.close())
     try:
         yield
     finally:
         if app.state.checkpointer_pool is not None:
-            await app.state.checkpointer_pool.close()
-        await close_pool()
-        await close_driver()
+            await _safely("close checkpointer pool", app.state.checkpointer_pool.close())
+        await _safely("close pool", close_pool())
+        await _safely("close driver", close_driver())
 
 
 def create_app() -> FastAPI:
