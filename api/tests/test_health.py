@@ -1,4 +1,3 @@
-import pytest
 
 from vte.routes import health
 
