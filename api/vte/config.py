@@ -14,10 +14,10 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    database_url: str = "postgresql://vte:vte@localhost:5432/vte"
+    database_url: str = "postgresql://vte:vte-dev-password@localhost:5432/vte"
     neo4j_uri: str = "bolt://localhost:7687"
     neo4j_user: str = "neo4j"
-    neo4j_password: str = "password"
+    neo4j_password: str = "vte-dev-password"
     llm_provider: Literal["gemini", "fake"] = "fake"
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-2.5-flash"

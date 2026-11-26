@@ -43,3 +43,6 @@ markers = ["integration: needs running Postgres/Neo4j"]
 
 [tool.ruff]
 line-length = 100
+
+[tool.setuptools.package-data]
+"vte.db" = ["schema.sql"]

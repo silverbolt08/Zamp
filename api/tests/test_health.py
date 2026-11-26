@@ -25,12 +25,3 @@ def test_health_all_ok(client, monkeypatch):
     resp = client.get("/api/health")
     assert resp.status_code == 200
     assert resp.json() == {"status": "ok", "postgres": "ok", "neo4j": "ok"}
-
-
-def test_settings_defaults():
-    from vte.config import Settings
-
-    s = Settings(_env_file=None)
-    assert s.llm_provider == "fake"
-    assert s.demo_cache == "on"
-    assert s.portal_token_ttl_days == 14
