@@ -18,3 +18,10 @@ TITLES = {
     DocType.ADDRESS_PROOF: "Address Proof",
     DocType.VAT_CERTIFICATE: "VAT Registration Confirmation",
 }
+
+
+def printable_fields(doc_type: DocType, layout: int, vendor) -> set[str] | None:
+    """Fields the chosen layout can print; None means every field of the doc type."""
+    if doc_type == DocType.BANK_PROOF:
+        return bank.printable(layout, vendor)
+    return None

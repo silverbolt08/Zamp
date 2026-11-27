@@ -28,8 +28,16 @@ EU_TITLE = {"DE": ("IBAN-Bestätigung / Bankverbindung", "Kontoinhaber"),
             "NL": ("Bankverklaring / IBAN-bevestiging", "Rekeninghouder")}
 
 
+def printable(layout: int, vendor) -> set[str] | None:
+    """Fields this layout can print (None = all). A cheque has no IBAN; a RIB no IFSC."""
+    if layout == 0:
+        common = {"account_holder_name", "bank_name"}
+        return common | ({"account_number", "ifsc"} if vendor.country == "IN" else {"iban"})
+    return None
+
+
 def _ctx(v, vendor, doc):
-    bank = v["bank_name"] or "Bharat Commerce Bank"
+    bank = v["bank_name"] or ""  # suppressed bank name -> left off the page
     rng = rng_for("bank", vendor.legal_name, doc.issued_on, bank)
     initials = "".join(w[0] for w in bank.replace("-", " ").split() if w[0].isupper())[:3]
     city = city_of(vendor.address)
@@ -37,6 +45,7 @@ def _ctx(v, vendor, doc):
     return {
         "bank": bank, "rng": rng, "initials": initials, "city": city, "india": india,
         "color": HexColor(BRAND.get(bank, "#0B4F8A")),
+        "seal": (bank or "Authorised Signatory")[:28],
         "branch": _branch(vendor.address, city) if india else f"{city} Main Branch",
         "bic": f"{initials[:2].ljust(2, 'X')}BK{vendor.country}{'MM' if india else 'HH'}XXX",
         "micr": f"{vendor.pincode[:3]}{digits(rng, 3)}{digits(rng, 3)}",
@@ -139,11 +148,14 @@ def _rib(p, v, vendor, k):
     p.text(62, H - 192, holder_label + " / Account holder", "Helvetica", 8, GREY)
     p.text(62, H - 210, v["account_holder_name"] or "", "Helvetica-Bold", 12)
     p.lines(62, H - 228, f"{vendor.address}", 440, size=9.5)
-    p.text(62, H - 258, f"Domiciliation / Bank: {k['bank']}, {k['branch']}", "Helvetica", 8.5)
+    dom = ", ".join(x for x in (k["bank"], k["branch"]) if x)
+    p.text(62, H - 258, f"Domiciliation / Bank: {dom}", "Helvetica", 8.5)
+    # Bank/branch routing codes only: no domestic account number, which would be an
+    # unreported account_number on the page.
     parts = {"FR": [("Code banque", iban[4:9]), ("Code guichet", iban[9:14]),
-                    ("N° de compte", iban[14:25]), ("Clé RIB", iban[25:27])],
-             "DE": [("BLZ", iban[4:12]), ("Kontonummer", iban[12:])],
-             "NL": [("Bankcode", iban[4:8]), ("Rekeningnummer", iban[8:])]}
+                    ("Clé RIB", iban[25:27]), ("Devise", "EUR")],
+             "DE": [("Bankleitzahl (BLZ)", iban[4:12]), ("Währung", "EUR")],
+             "NL": [("Bankcode", iban[4:8]), ("Valuta", "EUR")]}
     cols = parts.get(vendor.country, parts["DE"])
     y = p.table(50, H - 292, [(W - 100) / len(cols)] * len(cols),
                 [[a for a, _ in cols], [b for _, b in cols]], size=9.5, row_h=22,
@@ -153,7 +165,7 @@ def _rib(p, v, vendor, k):
     p.lines(50, y - 24, "This document confirms the account details above for the purpose of "
             "setting up payments by direct transfer or SEPA direct debit. Please attach it "
             "to your supplier registration.", W - 100, size=8.5, color=GREY)
-    p.stamp(W - 130, y - 110, 42, k["bank"][:28], [k["city"].upper()], STAMP_BLUE)
+    p.stamp(W - 130, y - 110, 42, k["seal"], [k["city"].upper()], STAMP_BLUE)
 
 
 def layout_cheque_or_rib(c, v, vendor, doc):
@@ -184,7 +196,8 @@ def layout_bank_letter(c, v, vendor, doc):
     p.text(W - 50, y, f"Date: {k['date']}", "Helvetica", 10, align="right")
     p.text(W / 2, y - 44, "TO WHOM IT MAY CONCERN", "Helvetica-Bold", 13, align="center")
     p.text(W / 2, y - 60, "Bank Account Confirmation", "Helvetica", 10, GREY, align="center")
-    y = p.lines(50, y - 94, f"This is to certify that {v['account_holder_name'] or ''} "
+    holder = v["account_holder_name"] or "the account holder"
+    y = p.lines(50, y - 94, f"This is to certify that {holder} "
                 f"maintains a Current Account with our {k['city']} branch. The details of the "
                 "account as per our records are given below:", W - 100, size=10.5,
                 leading=15)
@@ -192,12 +205,13 @@ def layout_bank_letter(c, v, vendor, doc):
     y = p.lines(50, y - 24, "This certificate is issued at the specific request of the "
                 "customer without any risk or responsibility on the part of the bank or any "
                 "of its officers.", W - 100, size=10, leading=14)
-    p.text(W - 50, y - 30, f"For {k['bank']}", "Helvetica-Bold", 10, align="right")
+    p.text(W - 50, y - 30, f"For {k['bank']}" if k["bank"] else "For the Bank",
+           "Helvetica-Bold", 10, align="right")
     p.signature(W - 190, y - 76, 110, f"mgr{k['bank']}{k['city']}")
-    p.stamp(W - 260, y - 80, 38, k["bank"][:28], [k["city"].upper(), "BRANCH"])
+    p.stamp(W - 260, y - 80, 38, k["seal"], [k["city"].upper(), "BRANCH"])
     p.text(W - 50, y - 100, "Branch Manager", "Helvetica", 10, align="right")
     p.hline(50, W - 50, 60, lw=0.5, color=GREY)
-    p.text(50, 46, f"{k['bank']} - Registered Office: 1 Commerce House, {k['city']}",
+    p.text(50, 46, f"Registered Office: 1 Commerce House, {k['city']}",
            "Helvetica", 7, GREY)
     p.footer()
 

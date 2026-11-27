@@ -93,9 +93,10 @@ def layout_attested_photocopy(c, v, vendor, doc):
     y = H - 120 - CARD_H * s
     p.text(80, y - 40, "Self Attested", "Times-BoldItalic", 20, STAMP_BLUE)
     p.signature(80, y - 80, 120, vendor.signatory_name)
-    p.text(80, y - 104, f"For {vendor.legal_name}", "Helvetica-Bold", 10)
+    if v["name"]:  # the printed (truth) name, so an overridden name is not contradicted
+        p.text(80, y - 104, f"For {v['name']}", "Helvetica-Bold", 10)
     p.text(80, y - 118, f"{vendor.signatory_name}, Authorised Signatory", "Helvetica", 10)
-    p.stamp(W - 150, y - 85, 46, vendor.legal_name[:34],
+    p.stamp(W - 150, y - 85, 46, (v["name"] or "Authorised Signatory")[:34],
             [city_of(vendor.address).upper()])
     p.footer()
 

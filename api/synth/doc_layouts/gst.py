@@ -34,7 +34,7 @@ def _common(v, vendor, doc):
         "approved": fmt_date(approved),
         "office": f"{city} Central Range - {rng.choice(['I', 'II', 'III', 'IV', 'VII'])}",
         "arn": f"AA{(v['gstin'] or '29')[:2]}{doc.issued_on:%m%y}{digits(rng, 7)}",
-        "constitution": constitution(vendor.legal_name),
+        "constitution": constitution(v["legal_name"] or vendor.legal_name),
     }
 
 
@@ -127,8 +127,11 @@ def layout_attested_copy(c, v, vendor, doc):
     y = _annex_b(p, 56, y - 48, vendor, k, width=W - 112)
     # vendor's attestation
     p.box_stamp(64, y - 80, ["CERTIFIED TRUE COPY"], STAMP_BLUE, 11, angle=4)
-    p.stamp(300, y - 90, 40, vendor.legal_name[:34], [city_of(vendor.address).upper()])
-    p.text(W - 70, y - 50, f"For {vendor.legal_name}", "Times-Bold", 10, align="right")
+    # vendor's own attestation: the name is the printed legal_name (truth), not the form's
+    p.stamp(300, y - 90, 40, (v["legal_name"] or "Authorised Signatory")[:34],
+            [city_of(vendor.address).upper()])
+    if v["legal_name"]:
+        p.text(W - 70, y - 50, f"For {v['legal_name']}", "Times-Bold", 10, align="right")
     p.signature(W - 190, y - 92, 110, vendor.signatory_name)
     p.text(W - 70, y - 112, "Authorised Signatory", "Times-Roman", 10, align="right")
     p.footer()

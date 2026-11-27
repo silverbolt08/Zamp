@@ -8,6 +8,7 @@ import pytest
 from PIL import Image
 from pypdf import PdfReader
 
+from synth.doc_layouts.kit import BANKS_EU, BANKS_IN
 from synth.documents import printed_values, render, truth_for
 from synth.ids import make_account_number, make_gstin, make_iban, make_ifsc, make_pan
 from synth.vendors import DocSpec, VendorSpec
@@ -159,3 +160,87 @@ def test_printed_values_defaults_from_form():
     assert gst["registration_date"] == "14/03/2024"
     pan = printed_values(DocSpec(doc_type=DocType.PAN_CARD, issued_on=date(2024, 3, 14)), v)
     assert pan == {"pan": v.pan, "name": v.legal_name.upper()}  # PAN cards print capitals
+
+
+# --- truth == page: suppression, layout applicability, no contradicting form values ----
+
+def _text(data: bytes) -> str:
+    return " ".join(_pdf_text(data).split())
+
+
+def _other_india() -> VendorSpec:
+    rng = random.Random(99)
+    pan = make_pan(rng, "F")
+    return VendorSpec(
+        company_name="Narmada Textiles", legal_name="Narmada Textiles LLP",
+        trade_name="Narmada Fabrics", country="IN", pan=pan, gstin=make_gstin(rng, "24", pan),
+        bank_account=make_account_number(rng), ifsc=make_ifsc(rng, "SUBK"),
+        account_holder_name="Narmada Textiles LLP", address="88, Ring Road, Surat, Gujarat",
+        pincode="395002", phone="+91 261 400 1000", email="a@narmada.example",
+        signatory_name="Hetal Shah",
+    )
+
+
+def _other_eu() -> VendorSpec:
+    rng = random.Random(98)
+    return VendorSpec(
+        company_name="Elbtal Logistik", legal_name="Elbtal Logistik KG", trade_name="Elbtal",
+        country="DE", vat_number="DE111222333", iban=make_iban(rng, "DE"),
+        account_holder_name="Elbtal Logistik KG", address="Ufer 3, 01067 Dresden",
+        pincode="01067", phone="+49 351 0000", email="a@elbtal.example", signatory_name="J. Rau",
+    )
+
+
+_NO_LEAK_CHECK = {"registration_date", "document_date", "country", "bank_name"}
+
+
+@pytest.mark.parametrize("layout", [0, 1, 2])
+@pytest.mark.parametrize("doc_type", INDIA_TYPES + [DocType.VAT_CERTIFICATE])
+def test_overrides_replace_form_values_everywhere(doc_type, layout):
+    """Override every field with another vendor's value: the page shows the overrides and
+    never the form value it replaced (no 'For <form name>' next to an overridden name)."""
+    eu = doc_type == DocType.VAT_CERTIFICATE
+    v, other = (_eu_vendor(), _other_eu()) if eu else (_india_vendor(), _other_india())
+    base = DocSpec(doc_type=doc_type, issued_on=date(2024, 11, 5), layout=layout)
+    original = printed_values(base, v)
+    replacement = {k: val for k, val in printed_values(base, other).items() if val}
+    doc = base.model_copy(update={"values": replacement})
+    text = _text(render(doc, v))
+    truth = truth_for(doc, v)
+    for name, f in truth.fields.items():
+        if f.value is not None:
+            assert f.value in text, (name, f.value)
+        if name not in _NO_LEAK_CHECK and original[name] and original[name] != f.value:
+            assert original[name].lower() not in text.lower(), (name, original[name])
+
+
+@pytest.mark.parametrize("layout", [0, 1, 2])
+@pytest.mark.parametrize("vendor_fn", [_india_vendor, _eu_vendor])
+def test_suppressed_bank_name_is_left_off_the_page(vendor_fn, layout):
+    v = vendor_fn()
+    doc = DocSpec(doc_type=DocType.BANK_PROOF, issued_on=date(2025, 2, 1), layout=layout,
+                  values={"bank_name": ""})
+    assert truth_for(doc, v).fields["bank_name"].value is None
+    text = _text(render(doc, v))
+    assert not any(n in text for n in BANKS_IN + list(BANKS_EU.values()))
+
+
+@pytest.mark.parametrize(("vendor_fn", "overrides", "layout", "printed"), [
+    (_india_vendor, {"iban": "DE89370400440532013000"}, 0, False),  # cheque: no IBAN
+    (_india_vendor, {"iban": "DE89370400440532013000"}, 1, True),
+    (_india_vendor, {"iban": "DE89370400440532013000"}, 2, True),
+    (_eu_vendor, {"ifsc": "BCBL0ABC123", "account_number": "998877665544"}, 0, False),  # RIB
+    (_eu_vendor, {"ifsc": "BCBL0ABC123", "account_number": "998877665544"}, 1, True),
+    (_eu_vendor, {"ifsc": "BCBL0ABC123", "account_number": "998877665544"}, 2, True),
+])
+def test_override_of_field_layout_cannot_print(vendor_fn, overrides, layout, printed):
+    """Truth and page agree: an override the layout cannot print is absent from both."""
+    v = vendor_fn()
+    doc = DocSpec(doc_type=DocType.BANK_PROOF, issued_on=date(2025, 2, 1), layout=layout,
+                  values=overrides)
+    truth = truth_for(doc, v)
+    text = _text(render(doc, v))
+    for name, value in overrides.items():
+        assert (truth.fields[name].value == value) is printed, name
+        assert (truth.fields[name].value is None) is not printed, name
+        assert (value in text) is printed, name

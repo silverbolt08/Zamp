@@ -12,7 +12,7 @@ from PIL.PngImagePlugin import PngInfo
 from pypdf import PdfReader, PdfWriter
 from reportlab.pdfgen.canvas import Canvas
 
-from synth.doc_layouts import LAYOUTS, TITLES
+from synth.doc_layouts import LAYOUTS, TITLES, printable_fields
 from synth.doc_layouts.kit import bank_name_for, fmt_date
 from synth.vendors import DocSpec, VendorSpec
 from vte.llm.schemas import FIELDS_BY_TYPE, ExtractedField, Extraction
@@ -47,13 +47,20 @@ def _defaults(doc: DocSpec, v: VendorSpec) -> dict[str, str | None]:
 
 
 def printed_values(doc: DocSpec, vendor: VendorSpec) -> dict[str, str | None]:
-    """Every field of the doc type -> the string printed on the document (None = absent)."""
+    """Every field of the doc type -> the string printed on the document (None = absent).
+
+    This is the single source of truth: layouts draw only these values, and truth_for
+    reports them. Fields the chosen layout cannot print (e.g. an IBAN on an Indian cheque)
+    are None even when overridden.
+    """
     vals = _defaults(doc, vendor)
     unknown = set(doc.values) - set(FIELDS_BY_TYPE[doc.doc_type])
     if unknown:
         raise ValueError(f"unknown fields for {doc.doc_type.value}: {sorted(unknown)}")
     vals.update(doc.values)
-    out = {k: (vals.get(k) or None) for k in FIELDS_BY_TYPE[doc.doc_type]}
+    can_print = printable_fields(doc.doc_type, doc.layout, vendor)
+    out = {k: (vals.get(k) or None) if can_print is None or k in can_print else None
+           for k in FIELDS_BY_TYPE[doc.doc_type]}
     for k in _PRINTED_UPPER.get(doc.doc_type, ()):
         out[k] = out[k] and out[k].upper()
     return out
