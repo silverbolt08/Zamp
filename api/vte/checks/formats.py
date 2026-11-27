@@ -16,6 +16,10 @@ _VAT_RES = {
 IBAN_LENGTHS = {"DE": 22, "FR": 27, "NL": 18}
 
 
+def _ascii(s: str) -> bool:
+    return isinstance(s, str) and s.isascii()
+
+
 def norm_id(s: str) -> str:
     return re.sub(r"[\s\-.]", "", s or "").upper()
 
@@ -29,8 +33,10 @@ def gstin_check_char(first14: str) -> str:
 
 
 def is_valid_gstin(s: str) -> bool:
+    if not _ascii(s):
+        return False
     g = norm_id(s)
-    return g.isascii() and bool(_GSTIN_RE.match(g)) and gstin_check_char(g[:14]) == g[14]
+    return bool(_GSTIN_RE.match(g)) and gstin_check_char(g[:14]) == g[14]
 
 
 def pan_from_gstin(gstin: str) -> str:
@@ -38,22 +44,32 @@ def pan_from_gstin(gstin: str) -> str:
 
 
 def is_valid_pan(s: str) -> bool:
+    if not _ascii(s):
+        return False
     return bool(_PAN_RE.match(norm_id(s)))
 
 
 def is_valid_ifsc(s: str) -> bool:
+    if not _ascii(s):
+        return False
     return bool(_IFSC_RE.match(norm_id(s)))
 
 
 def is_valid_indian_phone(s: str) -> bool:
+    if not _ascii(s):
+        return False
     return bool(_PHONE_RE.match(re.sub(r"[\s\-]", "", s or "")))
 
 
 def is_valid_pincode(s: str) -> bool:
+    if not _ascii(s):
+        return False
     return bool(_PIN_RE.match((s or "").strip()))
 
 
 def is_valid_eu_vat(s: str, country: Literal["DE", "FR", "NL"]) -> bool:
+    if not _ascii(s):
+        return False
     return bool(_VAT_RES[country].match(norm_id(s)))
 
 
@@ -63,6 +79,8 @@ def iban_mod97(iban: str) -> int:
 
 
 def is_valid_iban(s: str) -> bool:
+    if not _ascii(s):
+        return False
     iban = norm_id(s)
     if not re.fullmatch(r"[A-Z]{2}[0-9]{2}[0-9A-Z]+", iban):
         return False

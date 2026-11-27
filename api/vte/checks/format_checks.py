@@ -19,6 +19,13 @@ from vte.models import CheckResult, Evidence, IssueCode, Stage
 _EU = ("DE", "FR", "NL")
 
 
+_COUNTRY_ALIASES = {
+    "IN": "IN", "INDIA": "IN", "DE": "DE", "GERMANY": "DE",
+    "FR": "FR", "FRANCE": "FR", "NL": "NL", "NETHERLANDS": "NL",
+}
+_COUNTRY_NAMES = {"DE": "German", "FR": "French", "NL": "Dutch"}
+
+
 def _present(value: object) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
@@ -69,9 +76,42 @@ def _phone_check(sub: dict, country: str) -> CheckResult:
     return _field_check(sub, "phone", "phone number", "format.phone", rule, is_valid_indian_phone)
 
 
+def _iban_check(sub: dict, country: str) -> CheckResult:
+    rule = (
+        f"{country} IBAN must start with {country}, have the correct length "
+        "and a valid mod-97 check"
+    )
+
+    def valid(v: str) -> bool:
+        return is_valid_iban(v) and norm_id(v).startswith(country)
+
+    res = _field_check(sub, "iban", "IBAN", "format.iban", rule, valid)
+    value = sub.get("iban")
+    if res.issue_code is not None and _present(value) and is_valid_iban(value):
+        # valid IBAN, but for a different country than claimed
+        return make_result(
+            "format.iban", Stage.format, IssueCode.FIELD_INVALID,
+            f"IBAN is not a {country} IBAN", rule, _evidence("iban", value), ["field:iban"],
+            vendor_text=(
+                f"The IBAN you entered isn't a valid {_COUNTRY_NAMES[country]} IBAN. "
+                "Please re-enter it."
+            ),
+        )
+    return res
+
+
 def format_checks(submission: dict) -> list[CheckResult]:
-    country = (submission.get("country") or "").strip().upper()
+    raw = submission.get("country")
+    country = _COUNTRY_ALIASES.get(raw.strip().upper()) if isinstance(raw, str) else None
     out: list[CheckResult] = []
+    if country is None:
+        return [make_result(
+            "format.country", Stage.format, IssueCode.FIELD_INVALID,
+            "Country is missing or unsupported",
+            "Country must be one of India, Germany, France or the Netherlands",
+            _evidence("country", raw), ["field:country"],
+            vendor_text="Please select your country (India, Germany, France or the Netherlands).",
+        )]
     if country == "IN":
         gst = _field_check(
             submission, "gstin", "GSTIN", "format.gstin",
@@ -120,10 +160,6 @@ def format_checks(submission: dict) -> list[CheckResult]:
             f"{country} VAT number must match the {country} national format",
             lambda v: is_valid_eu_vat(v, country),  # type: ignore[arg-type]
         ))
-        out.append(_field_check(
-            submission, "iban", "IBAN", "format.iban",
-            f"{country} IBAN must have the correct length and a valid mod-97 check",
-            is_valid_iban,
-        ))
+        out.append(_iban_check(submission, country))
         out.append(_phone_check(submission, country))
     return out

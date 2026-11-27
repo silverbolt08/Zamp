@@ -4,7 +4,13 @@ from pathlib import Path
 import pytest
 
 from vte.checks.format_checks import format_checks
-from vte.checks.formats import is_valid_gstin, is_valid_iban, is_valid_pan
+from vte.checks.formats import (
+    is_valid_eu_vat,
+    is_valid_gstin,
+    is_valid_iban,
+    is_valid_ifsc,
+    is_valid_pan,
+)
 from vte.models import IssueCode, Outcome
 
 SYNTH = Path(__file__).resolve().parents[1] / "synth_out"
@@ -106,6 +112,39 @@ def test_nonascii_digits_never_raise():
     assert by["format.gstin"].issue_code is IssueCode.FIELD_INVALID
 
 
-@pytest.mark.parametrize("country", ["XX", None])
-def test_unknown_country_yields_no_checks(country):
-    assert format_checks({"country": country}) == []
+@pytest.mark.parametrize("country", ["XX", None, "", " ", 5, "GB"])
+def test_unknown_country_flagged(country):
+    res = format_checks({"country": country})
+    assert len(res) == 1 and res[0].check_id == "format.country"
+    assert res[0].issue_code is IssueCode.FIELD_INVALID
+    assert res[0].vendor_text == (
+        "Please select your country (India, Germany, France or the Netherlands)."
+    )
+    assert res[0].depends_on == ["field:country"]
+
+
+def test_country_aliases():
+    s = _sub("HP")
+    s["country"] = " india "
+    assert "format.gstin" in _by_id(format_checks(s))
+    s = _sub("V16")
+    s["country"] = "nl"
+    assert "format.iban" in _by_id(format_checks(s))
+
+
+def test_unicode_case_folding_rejected():
+    assert is_valid_pan("AAPF\u0131" "0939F") is False  # dotless i upper-cases to I
+    assert is_valid_iban("NL75VMZB2896725815") is True
+    assert is_valid_iban("NL57VMZ\u017fB2896725815") is False  # long s upper-cases to S
+    assert is_valid_gstin("27AAPFU0939F1\u017fV") is False
+    assert is_valid_ifsc("KMBL0ZPRFK\u017f") is False
+    assert is_valid_eu_vat("D\u0131" "545119819", "DE") is False
+    assert is_valid_eu_vat("NL089069695B01", "NL") is True
+
+
+def test_iban_prefix_must_match_country():
+    s = _sub("V15")
+    s["iban"] = "NL75VMZB2896725815"  # valid NL IBAN on a DE vendor
+    r = _by_id(format_checks(s))["format.iban"]
+    assert r.issue_code is IssueCode.FIELD_INVALID
+    assert r.vendor_text == "The IBAN you entered isn't a valid German IBAN. Please re-enter it."
