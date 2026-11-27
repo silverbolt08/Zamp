@@ -53,7 +53,8 @@ def build_registry(vendors: list) -> list[RegistryRow]:
             gstin=v.gstin, legal_name=v.legal_name, trade_name=v.trade_name,
             status=getattr(v, "registry_status", None) or "Active",
             address=v.address, pincode=v.pincode, state_code=v.gstin[:2],
-            registered_on=date(2017, 7, 1) + timedelta(days=rng.randint(0, 2500)),
+            registered_on=getattr(v, "registered_on", None)
+            or date(2017, 7, 1) + timedelta(days=rng.randint(0, 2500)),
         ))
     seen = {r.gstin for r in rows}
     while len(rows) < TARGET_ROWS:

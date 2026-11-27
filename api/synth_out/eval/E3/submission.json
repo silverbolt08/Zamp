@@ -1,0 +1,21 @@
+{
+  "company_name": "Coastal Marine Supplies",
+  "legal_name": "Coastal Marine Supplies Pvt Ltd",
+  "trade_name": "Coastal Marine Supplies",
+  "country": "IN",
+  "pan": "BWWCC9409C",
+  "gstin": "32BWWCC9409C1ZA",
+  "bank_account": "40704492664184",
+  "ifsc": "DCOB0LD9OER",
+  "account_holder_name": "Coastal Marine Supplies Pvt Ltd",
+  "address": "Door 41/2207, Willingdon Island, Kochi, Kerala",
+  "pincode": "682003",
+  "phone": "+91 94470 52813",
+  "email": "ops@coastalmarine.example",
+  "signatory_name": "Thomas Varghese",
+  "documents": [
+    "gst_registration.pdf",
+    "PAN_front.png",
+    "bank_confirmation.pdf"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "company_name": "Gwalior Agri Inputs",
+  "legal_name": "Gwalior Agri Inputs Pvt Ltd",
+  "trade_name": "Gwalior Agri Inputs",
+  "country": "IN",
+  "pan": "TQNCG2314Q",
+  "gstin": "23TQNCG2314Q1ZX",
+  "bank_account": "914939029339",
+  "ifsc": "DCOB084M2SF",
+  "account_holder_name": "Gwalior Agri Inputs Pvt Ltd",
+  "address": "Plot 6, Industrial Area, Gwalior, Madhya Pradesh",
+  "pincode": "474002",
+  "phone": "+91 94250 63817",
+  "email": "accounts@gwalioragri.example",
+  "signatory_name": "Rakesh Tomar",
+  "documents": [
+    "GST_Certificate.pdf",
+    "bank_statement.pdf",
+    "doc_scan_3.png"
+  ]
+}

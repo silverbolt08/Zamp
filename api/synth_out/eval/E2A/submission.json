@@ -1,0 +1,22 @@
+{
+  "company_name": "Sharma Traders",
+  "legal_name": "Sharma Traders Pvt Ltd",
+  "trade_name": "Sharma Traders",
+  "country": "IN",
+  "pan": "BPZCS3826I",
+  "gstin": "07BPZCS3826I1ZS",
+  "bank_account": "488141251729",
+  "ifsc": "DCOB0JR06I3",
+  "account_holder_name": "Sharma Traders Pvt Ltd",
+  "address": "Shop 14, Naya Bazar, Chandni Chowk, New Delhi, Delhi",
+  "pincode": "110006",
+  "phone": "+91 98110 27364",
+  "email": "sharmatraders.delhi@gmail.com",
+  "signatory_name": "Rajesh Kumar Sharma",
+  "documents": [
+    "gst cert sharma traders.pdf",
+    "IMG_20261103_114502.png",
+    "statement_oct.pdf",
+    "rent_agreement.pdf"
+  ]
+}

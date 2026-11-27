@@ -1,0 +1,22 @@
+{
+  "company_name": "Konark Ceramics",
+  "legal_name": "Konark Ceramics Pvt Ltd",
+  "trade_name": "Konark Ceramics",
+  "country": "IN",
+  "pan": "ESTCK0342E",
+  "gstin": "21ESTCK0342E1ZR",
+  "bank_account": "53262767741068",
+  "ifsc": "DCOB0GHX6YC",
+  "account_holder_name": "Konark Ceramics Pvt Ltd",
+  "address": "Plot 9, Mancheswar Industrial Estate, Bhubaneswar, Odisha",
+  "pincode": "751010",
+  "phone": "+91 94370 51238",
+  "email": "accounts@konarkceramics.example",
+  "signatory_name": "Bibhuti Mohanty",
+  "documents": [
+    "scan_0001.png",
+    "scan_0002.png",
+    "scan_0003.png",
+    "scan_0004.png"
+  ]
+}

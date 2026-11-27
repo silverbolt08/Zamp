@@ -1,0 +1,22 @@
+{
+  "company_name": "Sahyadri Spices",
+  "legal_name": "Sahyadri Spices Private Limited",
+  "trade_name": "Sahyadri Spices",
+  "country": "IN",
+  "pan": "BSICS4822J",
+  "gstin": "27BSICS4822J1Z1",
+  "bank_account": "23097200789",
+  "ifsc": "KMBL0ZPRFK3",
+  "account_holder_name": "Sahyadri Spices Private Limited",
+  "address": "Gat No 112, Chakan MIDC Phase 2, Pune, Maharashtra",
+  "pincode": "410501",
+  "phone": "+91 98220 41736",
+  "email": "accounts@sahyadrispices.example",
+  "signatory_name": "Vikram Deshpande",
+  "documents": [
+    "GST_Certificate.pdf",
+    "pan_scan.png",
+    "cancelled_cheque.pdf",
+    "electricity_bill.pdf"
+  ]
+}

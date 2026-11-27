@@ -1,0 +1,2318 @@
+{
+  "028532bca41d691a1037c1c57b5a216750334a4f85c145387283a80fc69bce38": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Aravali Stone Crafts Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "G 112, RIICO Industrial Area, Sitapura, Jaipur, Rajasthan",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "302022",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "04/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-04",
+    "raw_notes": null
+  },
+  "033e0268c757cbfa1a7a721084937e56b4451bf85734fd337621fd6674c18cf7": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": "NL57VMZB2896725815",
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Van Dijk Tuinbouw B.V.",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Polderland Handelsbank N.V.",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "03d37fcbd083aab177bd0d857ab43a2eebe1accdcead78526ca5a9e141371ed9": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "FWZCN3092U",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "NILGIRI TEA EXPORTS PVT LTD",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2016-01-18",
+    "raw_notes": null
+  },
+  "0414253939344c96c80aca4be7bf93dbd25a5b4f7660fa01fdb189c9d264e467": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "YUMFC7070V",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "CONGOMET TRADING HOUSE",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2021-11-19",
+    "raw_notes": null
+  },
+  "043a85159a7abf56aeb73bed1222c2492b84d26676aecaa3d7660fe914e01986": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "JZDPR5134C",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "SRINIVAS REDDY",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2012-04-23",
+    "raw_notes": null
+  },
+  "044fce5f95c5c5de1f1cf7e4a14cacd18923a04c32009831b6daa0b2c6b381d2": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "33080152817052",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "SUBK0GI5R3X",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Mandovi Boatbuilders Pvt Ltd",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Sahyadri Urban Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "0beccb2a551d39407f6fa87a785508c541b1d50df230192629b9f89ca8b24915": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Brandt Logistik GmbH",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Landsberger Strasse 302, 80687 München",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "80687",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "01.11.2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-01",
+    "raw_notes": null
+  },
+  "0c883ec4392ac9d8b7cbe523fabbaa54d674025943cf792a79de1db552f8749e": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": "DE05422480845438790788",
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Brandt Logistik GmbH",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Nordhafen Handelsbank AG",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "167775360ae1eee7cfa39d2646c3f4418c5e66b64f6c04336648b34497d6d927": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "859811187926",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "BCBL0O7A7JE",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Hooghly Jute Products Pvt Ltd",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Bharat Commerce Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "1b345fd784ebb47812f943053291ede3e9d47a279160fa0d808def1ec984bea0": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "33FWZCN3092U1ZU",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Nilgiri Tea Exports Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Nilgiri Tea Exports",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "No 7, Race Course Road, Coimbatore, Tamil Nadu",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "641018",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "25/09/2017",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2017-09-25",
+    "raw_notes": null
+  },
+  "1c851faf87ec84c6e04974ea9103dc1b0a924da06107b26aceda4f11ee370747": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Nilgiri Tea Exports Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "No 7, Race Course Road, Coimbatore, Tamil Nadu",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "641018",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "10/07/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-07-10",
+    "raw_notes": null
+  },
+  "1f53ad3c6652002cef60559fc8c188bd348b0020c54a20b531a911249a082d4c": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "19KYTCH1623V1ZW",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Hooghly Jute Products Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Hooghly Jute Products",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "14, Strand Road, Kolkata, West Bengal",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "700001",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "26/02/2018",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2018-02-26",
+    "raw_notes": null
+  },
+  "20ec757626edec3ac495f8624fcc29e1938d772ef911ce8a5f90a85c695c3a61": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Hooghly Jute Products Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "14, Strand Road, Kolkata, West Bengal",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "700001",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "28/10/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-28",
+    "raw_notes": null
+  },
+  "21e29bfd6d14afaefc15247f4f713b6b14637d61a5141f329fad1533da80c745": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "542207649392",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "DCOB0PI1KHU",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Ojas Lifesciences Pvt Ltd",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Deccan Co-operative Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "2eceec5af319fcb1afc91443e8bcf224f9830fafb52e9fa638c292b20c09b2ce": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "KYTCH1623V",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "HOOGHLY JUTE PRODUCTS PVT LTD",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2017-11-13",
+    "raw_notes": null
+  },
+  "2f89b689741f4d5ec1ed7d83d13307ca57b9913d35d2f76c137b84cc7e10ac84": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "SHARMA TRADERS PRIVATE LIMITED",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Shop 14, Naya Bazar, Chandni Chowk, New Delhi, Delhi",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "110006",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "07/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-07",
+    "raw_notes": null
+  },
+  "31e828d332c69ddd79c87e424c4ca5aa98771ecf60f8e2f83a9ca49c7a140fc5": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "40704492664184",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "DCOB0LD9OER",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Coastal Marine Supplies Pvt Ltd",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Deccan Co-operative Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "33d05f64d5ad2f4a01fcc01335d46073df2037d164da2822c9bf12bd2aee02d2": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "32BWWCC9409C1ZA",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Coastal Marine Supplies Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Coastal Marine Supplies",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Door 41/2207, Willingdon Island, Kochi, Kerala",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "682003",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "30/09/2019",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2019-09-30",
+    "raw_notes": null
+  },
+  "3402014ce47eae94b74d5a5e07c8313bc9b004d875f54e1ed2ac7a30a387b809": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Sahyadri Spices Private Limited",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Gat No 112, Chakan MIDC Phase 2, Pune, Maharashtra",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "410501",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "07/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-07",
+    "raw_notes": null
+  },
+  "3699be782d9caba2cec64792e30d705fdd15006b076cf8cf3c883de5e2e1f330": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "24DCPCR8396O1Z1",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Rathi Chemicals Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Rathi Chemicals",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Plot 221, Sachin GIDC, Surat, Gujarat",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "394230",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "01/07/2019",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2019-07-01",
+    "raw_notes": null
+  },
+  "399d14d96a642cbc678cb1569fe8d7ef5c0b41859bb2c95fea44fcba9abd4a16": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "CCACV9043I",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "VERMA PACKAGING PVT LTD",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2019-12-02",
+    "raw_notes": null
+  },
+  "3d4f39aca445b70647fdc36781c4a7b5225b2d6ea5984702e8298d0637d0fab8": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "XUWCT9432D",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "TAPTI COTTON GINNING PVT LTD",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2018-06-04",
+    "raw_notes": null
+  },
+  "40bc259c4784fd21c5ee3dd07c0d2f7107f207c876bdb5fcdf6f0c5376fbb53a": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "355768444417",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "BCBL0FEJ1Z4",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Meridian Polymers Pvt Ltd",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Bharat Commerce Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "42fc2d2c2bf917a41902baa906a2fb71f3da9b0288c10711ce82fc7384f17570": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "27SSQCT3323C1ZW",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Tapti Cotton Ginning Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Tapti Cotton Ginning",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Plot 31, MIDC Area, Jalgaon, Maharashtra",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "425003",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "20/08/2018",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2018-08-20",
+    "raw_notes": null
+  },
+  "46a4b16946fe97966e6dfc072317661d794fe0618bae4f13e51937047deb19ce": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "23TQNCG2314Q1ZX",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Gwalior Agri Inputs Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Gwalior Agri Inputs",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Plot 6, Industrial Area, Gwalior, Madhya Pradesh",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "474002",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "24/08/2020",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2020-08-24",
+    "raw_notes": null
+  },
+  "4758d6a7f11f740bab010b7cfd90ad38bda43e52647b5ffb2c7e7fbe9af8f500": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "27YUMFC7070V1ZM",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "CONGOMET TRADING HOUSE",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Congomet Trading House",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Office 12, Masjid Bunder Road, Mumbai, Maharashtra",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "400003",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "07/03/2022",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2022-03-07",
+    "raw_notes": null
+  },
+  "5779c4bc8fa2bd8c2cde1b677c3c6609b3674717dd0a1b706e11189227c41f25": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Van Dijk Tuinbouw B.V.",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Westlandseweg 40, 2291 PG Wateringen",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "2291 PG",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "13/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-13",
+    "raw_notes": null
+  },
+  "5f79ca7bd7d309590557a4556e4b265aa2203a9cbf07c8c2d6a64a8c0b920626": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "LBFCI2282D",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "INDUS COURIER SERVICES PVT LTD",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2022-05-30",
+    "raw_notes": null
+  },
+  "60ac5181f86fcb047d7111c72a39c8fcdcffe128eaf43ae022ec65ef56721bb6": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Rathi Chemicals Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Plot 221, Sachin GIDC, Surat, Gujarat",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "394230",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "05/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-05",
+    "raw_notes": null
+  },
+  "666b0402f830a5c86bcb97cb9d3e8ff5bcf331c0a15a0804f783a92290dbd9fd": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "08BKECA1619O1ZW",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Aravali Stone Crafts Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Aravali Stone Crafts",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "G 112, RIICO Industrial Area, Sitapura, Jaipur, Rajasthan",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "302022",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "09/12/2019",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2019-12-09",
+    "raw_notes": null
+  },
+  "66b3abadd0e3d3d0f3dd542d3b6d560106694803be22b08b4ac1b91a09284453": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Gwalior Agri Inputs Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Plot 6, Industrial Area, Gwalior, Madhya Pradesh",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "474002",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "31/10/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-31",
+    "raw_notes": null
+  },
+  "686e038e21d70be2365d77d80615dd2678b722d8d921119a668270361bfbc7fd": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "647013384919",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "BCBL08D514I",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Chinar Handicrafts Pvt Ltd",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Bharat Commerce Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "6d17d59a0cc428da752b899ac46fcead7ddf24a924808deb7e665551c4a620e2": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "844563804807",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "SUBK0AQCG2L",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Saraswati Educational Publishers Pvt Ltd",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Sahyadri Urban Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "6d3b0f8f288b36718eb4a4dd8ec4aa674d783174d691a31dc0b512ee6a0b057b": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Coastal Marine Supplies Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Door 41/2207, Willingdon Island, Kochi, Kerala",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "682003",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "18/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-18",
+    "raw_notes": null
+  },
+  "6e33e00569fca8ddeb794672cd17ea26edbdebbdc943fa6d27fcc70d6507e7cb": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "89101776839",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "SUBK0NPZX8T",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "CONGOMET TRADING HOUSE",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Sahyadri Urban Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "6f67eb858795363da5f85ec46eccd792b6e1b91984ca1d2c275a7fc6486eda2d": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "09YWKCS0950P1ZT",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Saraswati Educational Publishers Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Saraswati Educational Publishers",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "45, Hazratganj, Lucknow, Uttar Pradesh",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "226001",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "04/12/2017",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2017-12-04",
+    "raw_notes": null
+  },
+  "73632a73e12511cf38401708850b2acccfe6a4319ca4298814b5c838648f4033": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "CONGOMET TRADING HOUSE",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Office 12, Masjid Bunder Road, Mumbai, Maharashtra",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "400003",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "30/10/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-30",
+    "raw_notes": null
+  },
+  "74b6e18239f3b9f148b850466e21fa78bcec14557c6302b0691eb398ef83aeee": {
+    "doc_type": "VAT_CERTIFICATE",
+    "fields": {
+      "vat_number": {
+        "value": "NL089069695B01",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Van Dijk Tuinbouw B.V.",
+        "confidence": 0.95
+      },
+      "country": {
+        "value": "NL",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Westlandseweg 40, 2291 PG Wateringen",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2018-10-08",
+    "raw_notes": null
+  },
+  "7790cc692e7f2f914dbc1a7ee2bd10e4ab069ea1ef8db842db4670d08dcf8d66": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Konark Ceramics Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Plot 9, Mancheswar Industrial Estate, Bhubaneswar, Odisha",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "751010",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "09/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-09",
+    "raw_notes": null
+  },
+  "794ded56237abf294d13cec866b722d74a2140d70384c88d9fd883ce088523fc": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Zenith Analytics Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Office 1204, Trade Centre, Bandra Kurla Complex, Mumbai, Maharashtra",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "400051",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "02/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-02",
+    "raw_notes": null
+  },
+  "7cac5a3e627e376981905a9f5021fa620cf3d583c20defc121f3de16523c9788": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "02881399320222",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "DCOB0X289TU",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Prakash Steel Fabricators Pvt Ltd",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Deccan Co-operative Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "7e921d2c1290696fadf738220222cac696a2d36c5371ed478d170e2d6dd5ac71": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "DCPCR8396O",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "RATHI CHEMICALS PVT LTD",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2019-05-06",
+    "raw_notes": null
+  },
+  "856e013a4d25565c6f911acce0bff350e170870b628c7b42e79a5dbda7324c04": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "70646673841",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "KMBL0SWKAJD",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Anand Auto Components Pvt Ltd",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Konkan Mercantile Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "8624e1b32b4058fdefe5a41d0596db043205ded6bdbf77341ace82977cae9f3c": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Meridian Polymers Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Plot 18, GIDC Estate, Vatva, Ahmedabad, Gujarat",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "382445",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "07/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-07",
+    "raw_notes": null
+  },
+  "869a1bda03106b9cd736fe51bab4a8a811a135d31c8984a0d5b5779f4068a17e": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "93020406375763",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "BCBL098RLA1",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Tapti Cotton Ginning Pvt Ltd",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Bharat Commerce Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "8ef24bf27bf6778b911efcf40ae671630bcf630b23998932c76ac5fa767d8f71": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "914939029339",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "DCOB084M2SF",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Gwalior Agri Inputs Pvt Ltd",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Deccan Co-operative Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "8ef2a88d2b86e01278118c046267fb0b8d01b006595195ec6494f63422eac534": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "72207509584116",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "KMBL0KS3X2V",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Aravali Stone Crafts Pvt Ltd",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Konkan Mercantile Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "9123c0ab8adec3a8574efb75f4887fd3af947c3dbd59d4ba966081ea3c90a8ff": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": "DE98528695438888205213",
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Rheinwerk Feinmechanik GmbH",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Nordhafen Handelsbank AG",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "9174839ac542d14fc9cf8ae0c81c25e2343b5c66e224da018987dbd3f6a65077": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "07BPZCS3826I1ZS",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "SHARMA TRADERS PRIVATE LIMITED",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Sharma Traders",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Shop 14, Naya Bazar, Chandni Chowk, New Delhi, Delhi",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "110006",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "05/11/2018",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2018-11-05",
+    "raw_notes": null
+  },
+  "9189d88597b61ab81d8651fcc44de0865b343263e251ad4787d238495d9e05bf": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Chinar Handicrafts Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Lal Chowk, Residency Road, Srinagar, Jammu and Kashmir",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "190001",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "12/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-12",
+    "raw_notes": null
+  },
+  "931bdfb5bb3b049e6b05a60f843e3406b245dfe31d440ed6112e1895610c7c26": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "ESTCK0342E",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "KONARK CERAMICS PVT LTD",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2019-03-08",
+    "raw_notes": null
+  },
+  "946a84cbca13ca22e5f33c4554c11d80b50062b013e5b41eefcbd1bf2598eacf": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Verma Packaging Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "B 42, Sector 63, Noida, Uttar Pradesh",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "201301",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "07/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-07",
+    "raw_notes": null
+  },
+  "94fe18cdd18af16712e8686223341489bd0c305a07f6e1e966201ced88ede024": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Anand Auto Components Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "No 88, Bommasandra Industrial Area, Bengaluru, Karnataka",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "560099",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "10/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-10",
+    "raw_notes": null
+  },
+  "9582262ad827db8ebeee223611b8e06dcadc90095b0529314e4700b5d6584f6b": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "01ECDCC1012M1Z4",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Chinar Handicrafts Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Chinar Handicrafts",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Lal Chowk, Residency Road, Srinagar, Jammu and Kashmir",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "190001",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "14/10/2020",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2020-10-14",
+    "raw_notes": null
+  },
+  "95d97314c767adfcb6ba0ff56d16a02f34b7bbe9c350527805d644744e42a3f6": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Indus Courier Services Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "C 21, Okhla Industrial Area Phase 1, New Delhi, Delhi",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "110020",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "15/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-15",
+    "raw_notes": null
+  },
+  "971d4f0f7e42b036dc68fb18255a6ebeef1cf018314739fec967acc5949262e1": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "ECDCC1012M",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "CHINAR HANDICRAFTS PVT LTD",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2020-09-02",
+    "raw_notes": null
+  },
+  "99708b703953c4eeea37371a4c9e3d482cbcf25f859ad7317a24e358e94ab25a": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "BKECA1619O",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "ARAVALI STONE CRAFTS PVT LTD",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2019-10-15",
+    "raw_notes": null
+  },
+  "a8fdc54196b7d196f3047abf8c518717c0c25c2f0bfcbde6af5a7b9c29607d9f": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "23097200789",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "KMBL0ZPRFK3",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Sahyadri Spices Private Limited",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Konkan Mercantile Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "a9932551452e2a1465ec933f75dcb83c692b07051fd708b82ded97a9e1447c4a": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "53262767741068",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "DCOB0GHX6YC",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Konark Ceramics Pvt Ltd",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Deccan Co-operative Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "ab6a19a066a8825dc872c2c8e5af377f115df594fa869f5b6d168d61dd0c22df": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "07LBFCI2282D1ZG",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Indus Courier Services Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Indus Courier Services",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "C 21, Okhla Industrial Area Phase 1, New Delhi, Delhi",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "110020",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "19/07/2022",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2022-07-19",
+    "raw_notes": null
+  },
+  "aba056bed3e8845ab5b70ba64b79c8bf8169c28bbb0aa4034ba993b196b07cda": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Mandovi Boatbuilders Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Survey 112, Verna Industrial Estate, Verna, Goa",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "403722",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "11/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-11",
+    "raw_notes": null
+  },
+  "accc5669af39fb97eb28e9175547265e384bf6e71a123f6515686d964d6856d6": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Rheinwerk Feinmechanik GmbH",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Bonner Strasse 211, 50968 Köln",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "50968",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "06.11.2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-06",
+    "raw_notes": null
+  },
+  "ace68b0e78fb2776013531e137e26efb18f67af8bec448d825b7495d353ddfee": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "38456990957",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "KMBL06VKNEP",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Zenith Analytics Pvt Ltd",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Konkan Mercantile Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "ade56a3744ffdc73de0b91dc4d04ccd38d0c04a310234c2f088663661ed7c946": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "ESWCP4413S",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "PRAKASH STEEL FABRICATORS PVT LTD",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2015-10-01",
+    "raw_notes": null
+  },
+  "b113955e9249b63f2486e5f2861ae9c348efad000a330d953edeceb105c061bd": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "BWWCC9409C",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "COASTAL MARINE SUPPLIES PVT LTD",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2016-07-11",
+    "raw_notes": null
+  },
+  "b4d0fe90df38ac99c337d2966f7db4f50072ed9a756663d3f80a2c44b8e3e350": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "24XUVCM8470Q1ZK",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Meridian Polymers Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Meridian Polymers",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Plot 18, GIDC Estate, Vatva, Ahmedabad, Gujarat",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "382445",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "03/08/2021",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2021-08-03",
+    "raw_notes": null
+  },
+  "b6010ee68ef640fe87ae892008f0f23b5143a8019676ee3f30c27f667966634e": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "DTBCM9220P",
+        "confidence": 0.4
+      },
+      "name": {
+        "value": "MANDOVI BOATBUILDERS PVT LTD",
+        "confidence": 0.4
+      }
+    },
+    "issued_on": "2021-03-29",
+    "raw_notes": null
+  },
+  "b6f78d2d79eb37bd3be206fc39beba811bc6883a50e8e1ff011f307024566ec4": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Saraswati Educational Publishers Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "45, Hazratganj, Lucknow, Uttar Pradesh",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "226001",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "14/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-14",
+    "raw_notes": null
+  },
+  "b6ffefae03081c4d98c3e55a23cdebb8b39df4085431dd88b1aa1f748793daf2": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "09CCACV9043I1ZV",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Verma Packaging Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Verma Packaging",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "B 42, Sector 63, Noida, Uttar Pradesh",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "201301",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "22/01/2020",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2020-01-22",
+    "raw_notes": null
+  },
+  "b875f3ce5f687cf437c85c319501387532845b5fabd0a718457ef381b65806a6": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "30DTBCM9220P1Z9",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Mandovi Boatbuilders Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Mandovi Boatbuilders",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Survey 112, Verna Industrial Estate, Verna, Goa",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "403722",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "17/05/2021",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2021-05-17",
+    "raw_notes": null
+  },
+  "bc5be13cc76d80da796bcafdafae5e7f8062aff636ccf6acf9f88800a0e86d82": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "88746207284338",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "BCBL0KXJ324",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Rajdhani Electricals Pvt Ltd",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Bharat Commerce Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "bf5eeb84ab54419635492092c1e059d988a5cb973056c9944443edf05284650d": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "YWKCS0950P",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "SARASWATI EDUCATIONAL PUBLISHERS PVT LTD",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2016-09-26",
+    "raw_notes": null
+  },
+  "bfd7a63e1e1b3f7ab862d08c26dddf41930e5742041d4fe60c2140d715b37827": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "27INPCZ8834A1ZX",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Zenith Analytics Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Zenith Analytics",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Office 1204, Trade Centre, Bandra Kurla Complex, Mumbai, Maharashtra",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "400051",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "09/01/2023",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2023-01-09",
+    "raw_notes": null
+  },
+  "c072578481b320291f5cb9f0a4e3a0c4324b4b76c8b472dd6a7704b8f4e770d1": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "33ESWCP4413S1ZH",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Prakash Steel Fabricators Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Prakash Steel Fabricators",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "No 23, SIDCO Industrial Estate, Ambattur, Chennai, Tamil Nadu",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "600098",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "09/05/2018",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2018-05-09",
+    "raw_notes": null
+  },
+  "c17c23db49fc2748f136196a601fe1655815219ea8d333b014de7fb942ae02bd": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Rajdhani Electricals Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Shop 7, Lamington Road, Grant Road East, Mumbai, Maharashtra",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "400007",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "07/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-07",
+    "raw_notes": null
+  },
+  "c401e014098968ae3e8ecd1433a145b1170a7b995922a2164c7d1af3d10a2ff8": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "INPCZ8834A",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "ZENITH ANALYTICS PVT LTD",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2022-12-01",
+    "raw_notes": null
+  },
+  "c45ca08bc4dcc8ef9f4503c32d541435db059ab4477d5109b9692f443161c5b9": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Prakash Steel Fabricators Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "No 23, SIDCO Industrial Estate, Ambattur, Chennai, Tamil Nadu",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "600098",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "03/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-03",
+    "raw_notes": null
+  },
+  "c715ba06449c89f35b85f330cd4df3d556fac91b0acdf5d4a7a934269141d549": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "BPZCS3826I",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "SHARMA TRADERS PRIVATE LIMITED",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2017-03-14",
+    "raw_notes": null
+  },
+  "ca76f4a36552fc8839da8aca48261e85c578d451fdc2767b1ae4111d62542691": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "90193681170604",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "BCBL054LBQG",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Rathi Chemicals Pvt Ltd",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Bharat Commerce Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "d0263ec8aa76184cc88f6b40c75b5772cef9c56cc99fd837c396ff213a0dc8aa": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Tapti Cotton Ginning Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Plot 31, MIDC Area, Jalgaon, Maharashtra",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "425003",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "07/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-07",
+    "raw_notes": null
+  },
+  "d10e397de31f3bb0c9c21c7a8663077e4da3132a5b631424e094bdbf68bc5541": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "93636962594",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "KMBL0RPY6M4",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Nilgiri Tea Exports Pvt Ltd",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Konkan Mercantile Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "d573f5fde76db670d89bad47ade34d56ce615a43e2261cf0748669a0d4700a4a": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "36OSUCR0612K1ZO",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Rajdhani Electricals Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Rajdhani Electricals",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Shop 7, Lamington Road, Grant Road East, Mumbai, Maharashtra",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "400007",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "18/06/2020",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2020-06-18",
+    "raw_notes": null
+  },
+  "dd6e35806c626cd22d71785f8f8f0f228c4a40264833ec1bf23126f2ce0e6a2a": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "1788742634115",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "SUBK0V2QPAF",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Anil Kumar Verma",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Sahyadri Urban Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "ded566a39558eda4c02a7e5d4fcf7957bfd64668ca7cddc8de910428c67fee73": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "27BSICS4822J1Z1",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Sahyadri Spices Private Limited",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Sahyadri Spices",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Gat No 112, Chakan MIDC Phase 2, Pune, Maharashtra",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "410501",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "16/04/2019",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2019-04-16",
+    "raw_notes": null
+  },
+  "e23f0f045266ff1dbdc8540f0642f4a4bcbafc8e5e3487f51443f5a337cf5de5": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "BSICS4822J",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "SAHYADRI SPICES PRIVATE LIMITED",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2018-02-09",
+    "raw_notes": null
+  },
+  "e457b22c9efdb74af49d61f116f6b77a09c9b675666a7b00a5842bb2893704ab": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "CRZCA1772K",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "ANAND AUTO COMPONENTS PVT LTD",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2018-08-30",
+    "raw_notes": null
+  },
+  "e4868d9542b2d12fd8e69d2f246955e8046d20303856e9fb8bbf8950c103a1ce": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "21ESTCK0342E1ZR",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Konark Ceramics Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Konark Ceramics",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Plot 9, Mancheswar Industrial Estate, Bhubaneswar, Odisha",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "751010",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "06/04/2020",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2020-04-06",
+    "raw_notes": null
+  },
+  "e49a0ffd58303b60d762f2fff603f26a7b01bb4a82fc9ecab36259c94c2311e3": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "OSUCR0612K",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "RAJDHANI ELECTRICALS PVT LTD",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2020-02-27",
+    "raw_notes": null
+  },
+  "eaec7e57a9dc6946b48fa7803e25edaa77f47fe70c9a62076f04b4184fd60971": {
+    "doc_type": "ADDRESS_PROOF",
+    "fields": {
+      "name": {
+        "value": "Ojas Lifesciences Pvt Ltd",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Plot 45, IDA Jeedimetla, Hyderabad, Telangana",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "500055",
+        "confidence": 0.95
+      },
+      "document_date": {
+        "value": "08/11/2026",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-11-08",
+    "raw_notes": null
+  },
+  "ee2e96cffa89f227af4e151f8b87763e68f69b02e52b434f3b08669b0fca7180": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "488141251729",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "DCOB0JR06I3",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "SHARMA TRADERS PRIVATE LIMITED",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Deccan Co-operative Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "f2986e64da40d77fa9e71825c9966f7ddcba1cce01b01c14f943275b1391e4ca": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "29CRZCA1772K1ZU",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Anand Auto Components Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Anand Auto Components",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "No 88, Bommasandra Industrial Area, Bengaluru, Karnataka",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "560099",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "12/02/2019",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2019-02-12",
+    "raw_notes": null
+  },
+  "f46a255d34c95c95049ec1cde6982564e59a67de0f03ee9b580f745fa0304a62": {
+    "doc_type": "PAN_CARD",
+    "fields": {
+      "pan": {
+        "value": "XUVCM8470Q",
+        "confidence": 0.95
+      },
+      "name": {
+        "value": "MERIDIAN POLYMERS PVT LTD",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2021-06-21",
+    "raw_notes": null
+  },
+  "f479d7e468faa1b6cfcd77ac5687cde75cacb06f2ed35432d3680e6da49e8b7f": {
+    "doc_type": "VAT_CERTIFICATE",
+    "fields": {
+      "vat_number": {
+        "value": "FR15808465901",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Brandt Logistik GmbH",
+        "confidence": 0.95
+      },
+      "country": {
+        "value": "DE",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Landsberger Strasse 302, 80687 München",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2020-03-04",
+    "raw_notes": null
+  },
+  "f948f97161e6bba40297f50982c15a6b55176ba0537d9c8ca0db47ac86d07d9c": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "36SGKCO0147N1ZA",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Ojas Lifesciences Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Ojas Lifesciences",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Plot 45, IDA Jeedimetla, Hyderabad, Telangana",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "500055",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "11/01/2021",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2021-01-11",
+    "raw_notes": null
+  },
+  "fa06ee89ecf11630447cd33e662de1f03cf83472753550bf3d1bce06d7d20872": {
+    "doc_type": "BANK_PROOF",
+    "fields": {
+      "account_number": {
+        "value": "13543795962",
+        "confidence": 0.95
+      },
+      "ifsc": {
+        "value": "SUBK0SUE2IG",
+        "confidence": 0.95
+      },
+      "iban": {
+        "value": null,
+        "confidence": 0.95
+      },
+      "account_holder_name": {
+        "value": "Indus Courier Services Pvt Ltd",
+        "confidence": 0.95
+      },
+      "bank_name": {
+        "value": "Sahyadri Urban Bank",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2026-10-23",
+    "raw_notes": null
+  },
+  "ff617b8d5f57195d6bc7fa334ac76a37984f3f1ceb2393dde950a73b8a74309c": {
+    "doc_type": "VAT_CERTIFICATE",
+    "fields": {
+      "vat_number": {
+        "value": "DE545119819",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Rheinwerk Feinmechanik GmbH",
+        "confidence": 0.95
+      },
+      "country": {
+        "value": "DE",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Bonner Strasse 211, 50968 Köln",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2019-06-12",
+    "raw_notes": null
+  }
+}

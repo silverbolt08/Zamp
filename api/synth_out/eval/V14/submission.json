@@ -1,0 +1,19 @@
+{
+  "company_name": "Brandt Logistik",
+  "legal_name": "Brandt Logistik GmbH",
+  "trade_name": "Brandt Logistik",
+  "country": "DE",
+  "vat_number": "FR15808465901",
+  "iban": "DE05422480845438790788",
+  "account_holder_name": "Brandt Logistik GmbH",
+  "address": "Landsberger Strasse 302, 80687 München",
+  "pincode": "80687",
+  "phone": "+49 89 5123 4471",
+  "email": "buchhaltung@brandt-logistik.example",
+  "signatory_name": "Jonas Weber",
+  "documents": [
+    "USt-IdNr_Bestaetigung.pdf",
+    "Bankbestaetigung.pdf",
+    "Stromrechnung.pdf"
+  ]
+}

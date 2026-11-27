@@ -1,0 +1,22 @@
+{
+  "company_name": "Congomet Trading House",
+  "legal_name": "CONGOMET TRADING HOUSE",
+  "trade_name": "Congomet Trading House",
+  "country": "IN",
+  "pan": "YUMFC7070V",
+  "gstin": "27YUMFC7070V1ZM",
+  "bank_account": "89101776839",
+  "ifsc": "SUBK0NPZX8T",
+  "account_holder_name": "CONGOMET TRADING HOUSE",
+  "address": "Office 12, Masjid Bunder Road, Mumbai, Maharashtra",
+  "pincode": "400003",
+  "phone": "+91 98670 24851",
+  "email": "info@congomet.example",
+  "signatory_name": "Rohan Kapoor",
+  "documents": [
+    "GST_Certificate.pdf",
+    "pan_scan.png",
+    "statement.pdf",
+    "leave_and_license.pdf"
+  ]
+}

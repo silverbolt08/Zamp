@@ -1,0 +1,22 @@
+{
+  "company_name": "Prakash Steel Fabricators",
+  "legal_name": "Prakash Steel Fabricators Pvt Ltd",
+  "trade_name": "Prakash Steel Fabricators",
+  "country": "IN",
+  "pan": "ESWCP4413S",
+  "gstin": "33ESWCP4413S1ZH",
+  "bank_account": "02881399320222",
+  "ifsc": "DCOB0X289TU",
+  "account_holder_name": "Prakash Steel Fabricators Pvt Ltd",
+  "address": "No 23, SIDCO Industrial Estate, Ambattur, Chennai, Tamil Nadu",
+  "pincode": "600098",
+  "phone": "+91 94440 72519",
+  "email": "accounts@prakashsteel.example",
+  "signatory_name": "Senthil Murugan",
+  "documents": [
+    "GST_certificate_Prakash.pdf",
+    "scan_0031.png",
+    "cancelled_cheque.pdf",
+    "EB_bill.pdf"
+  ]
+}

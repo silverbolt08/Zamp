@@ -1,0 +1,22 @@
+{
+  "company_name": "Rajdhani Electricals",
+  "legal_name": "Rajdhani Electricals Pvt Ltd",
+  "trade_name": "Rajdhani Electricals",
+  "country": "IN",
+  "pan": "OSUCR0612K",
+  "gstin": "36OSUCR0612K1ZO",
+  "bank_account": "88746207284338",
+  "ifsc": "BCBL0KXJ324",
+  "account_holder_name": "Rajdhani Electricals Pvt Ltd",
+  "address": "Shop 7, Lamington Road, Grant Road East, Mumbai, Maharashtra",
+  "pincode": "400007",
+  "phone": "+91 98200 61592",
+  "email": "sales@rajdhanielectricals.example",
+  "signatory_name": "Deepak Malhotra",
+  "documents": [
+    "GST_Certificate.pdf",
+    "pan.png",
+    "Account_Statement.pdf",
+    "light_bill.pdf"
+  ]
+}

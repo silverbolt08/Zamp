@@ -1,0 +1,22 @@
+{
+  "company_name": "Meridian Polymers",
+  "legal_name": "Meridian Polymers Pvt Ltd",
+  "trade_name": "Meridian Polymers",
+  "country": "IN",
+  "pan": "XUVCM8470Q",
+  "gstin": "24XUVCM8470Q1ZK",
+  "bank_account": "355768444417",
+  "ifsc": "BCBL0FEJ1Z4",
+  "account_holder_name": "Meridian Polymers Pvt Ltd",
+  "address": "Plot 18, GIDC Estate, Vatva, Ahmedabad, Gujarat",
+  "pincode": "382445",
+  "phone": "+91 97240 18852",
+  "email": "finance@meridianpolymers.example",
+  "signatory_name": "Hetal Parikh",
+  "documents": [
+    "GSTIN_REG06.pdf",
+    "PAN.pdf",
+    "bank_letter.pdf",
+    "scan_0012.png"
+  ]
+}

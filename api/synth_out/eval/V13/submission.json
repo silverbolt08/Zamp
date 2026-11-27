@@ -1,0 +1,22 @@
+{
+  "company_name": "Ojas Lifesciences",
+  "legal_name": "Ojas Lifesciences Pvt Ltd",
+  "trade_name": "Ojas Lifesciences",
+  "country": "IN",
+  "pan": "JZDPR5134C",
+  "gstin": "36SGKCO0147N1ZA",
+  "bank_account": "542207649392",
+  "ifsc": "DCOB0PI1KHU",
+  "account_holder_name": "Ojas Lifesciences Pvt Ltd",
+  "address": "Plot 45, IDA Jeedimetla, Hyderabad, Telangana",
+  "pincode": "500055",
+  "phone": "+91 99490 26583",
+  "email": "accounts@ojaslifesciences.example",
+  "signatory_name": "Srinivas Reddy",
+  "documents": [
+    "GST_REG06.pdf",
+    "pan_card_director.png",
+    "cancelled_cheque.pdf",
+    "rent_agreement.pdf"
+  ]
+}

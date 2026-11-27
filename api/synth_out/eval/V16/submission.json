@@ -1,0 +1,19 @@
+{
+  "company_name": "Van Dijk Tuinbouw",
+  "legal_name": "Van Dijk Tuinbouw B.V.",
+  "trade_name": "Van Dijk Tuinbouw",
+  "country": "NL",
+  "vat_number": "NL089069695B01",
+  "iban": "NL57VMZB2896725815",
+  "account_holder_name": "Van Dijk Tuinbouw B.V.",
+  "address": "Westlandseweg 40, 2291 PG Wateringen",
+  "pincode": "2291 PG",
+  "phone": "+31 174 29 4410",
+  "email": "administratie@vandijktuinbouw.example",
+  "signatory_name": "Pieter de Vries",
+  "documents": [
+    "btw_bevestiging.pdf",
+    "rekeningafschrift.pdf",
+    "huurovereenkomst.pdf"
+  ]
+}

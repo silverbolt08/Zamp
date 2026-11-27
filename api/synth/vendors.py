@@ -22,6 +22,7 @@ class DocSpec(BaseModel):
     blur: float = Field(0.0, ge=0)  # GaussianBlur radius, PNG only
     edited_with: str | None = None  # rewrites /Producer, /Creator and bumps /ModDate (PDF)
     omit: bool = False  # vendor never uploaded it; callers must not render it
+    filename: str | None = None  # the name the vendor uploaded it under
 
 
 class VendorSpec(BaseModel):
@@ -50,3 +51,30 @@ class VendorSpec(BaseModel):
     @property
     def is_india(self) -> bool:
         return self.country == "IN"
+
+
+class SeedIdentifiers(BaseModel):
+    """The identifier values the vendor graph links on (form-field names)."""
+    country: Literal["IN", "DE", "FR", "NL"] = "IN"
+    gstin: str | None = None
+    pan: str | None = None
+    bank_account: str | None = None
+    ifsc: str | None = None
+    vat_number: str | None = None
+    iban: str | None = None
+    phone: str
+    email: str
+    address: str
+    pincode: str
+    signatory_name: str
+
+
+class SeedVendor(BaseModel):
+    """A vendor already known to the graph before any scenario runs."""
+    name: str
+    status: Literal["APPROVED", "REJECTED", "UNDER_REVIEW"]
+    identifiers: SeedIdentifiers
+
+    def submission(self) -> dict:
+        """The seed as a form submission (legal name + identifier fields), for graph upserts."""
+        return {"legal_name": self.name, **self.identifiers.model_dump(exclude_none=True)}

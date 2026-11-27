@@ -1,0 +1,22 @@
+{
+  "company_name": "Zenith Analytics",
+  "legal_name": "Zenith Analytics Pvt Ltd",
+  "trade_name": "Zenith Analytics",
+  "country": "IN",
+  "pan": "INPCZ8834A",
+  "gstin": "27INPCZ8834A1ZX",
+  "bank_account": "38456990957",
+  "ifsc": "KMBL06VKNEP",
+  "account_holder_name": "Zenith Analytics Pvt Ltd",
+  "address": "Office 1204, Trade Centre, Bandra Kurla Complex, Mumbai, Maharashtra",
+  "pincode": "400051",
+  "phone": "+91 98190 52364",
+  "email": "hello@zenithanalytics.example",
+  "signatory_name": "Priya Menon",
+  "documents": [
+    "GST_Certificate.pdf",
+    "PAN.pdf",
+    "statement_oct.pdf",
+    "office_lease.pdf"
+  ]
+}

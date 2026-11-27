@@ -1,0 +1,22 @@
+{
+  "company_name": "Verma Packaging",
+  "legal_name": "Verma Packaging Pvt Ltd",
+  "trade_name": "Verma Packaging",
+  "country": "IN",
+  "pan": "CCACV9043I",
+  "gstin": "09CCACV9043I1ZV",
+  "bank_account": "1788742634115",
+  "ifsc": "SUBK0V2QPAF",
+  "account_holder_name": "Anil Kumar Verma",
+  "address": "B 42, Sector 63, Noida, Uttar Pradesh",
+  "pincode": "201301",
+  "phone": "+91 99580 31427",
+  "email": "accounts@vermapackaging.example",
+  "signatory_name": "Anil Kumar Verma",
+  "documents": [
+    "GST_REG06_Verma.pdf",
+    "pan_card.pdf",
+    "cheque.pdf",
+    "broadband_bill.pdf"
+  ]
+}

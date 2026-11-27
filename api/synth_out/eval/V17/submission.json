@@ -1,0 +1,22 @@
+{
+  "company_name": "Indus Courier Services",
+  "legal_name": "Indus Courier Services Pvt Ltd",
+  "trade_name": "Indus Courier Services",
+  "country": "IN",
+  "pan": "LBFCI2282D",
+  "gstin": "07LBFCI2282D1ZG",
+  "bank_account": "13543795962",
+  "ifsc": "SUBK0SUE2IG",
+  "account_holder_name": "Indus Courier Services Pvt Ltd",
+  "address": "C 21, Okhla Industrial Area Phase 1, New Delhi, Delhi",
+  "pincode": "110020",
+  "phone": "+91 98111 40562",
+  "email": "billing@induscourier.example",
+  "signatory_name": "Gaurav Bhatia",
+  "documents": [
+    "GST_Certificate.pdf",
+    "WhatsApp Image 2026-11-02 at 10.14.32.png",
+    "bank_letter.pdf",
+    "internet_bill.pdf"
+  ]
+}

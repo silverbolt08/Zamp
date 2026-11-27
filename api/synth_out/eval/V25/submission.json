@@ -1,0 +1,22 @@
+{
+  "company_name": "Saraswati Educational Publishers",
+  "legal_name": "Saraswati Educational Publishers Pvt Ltd",
+  "trade_name": "Saraswati Educational Publishers",
+  "country": "IN",
+  "pan": "YWKCS0950P",
+  "gstin": "09YWKCS0950P1ZT",
+  "bank_account": "844563804807",
+  "ifsc": "SUBK0AQCG2L",
+  "account_holder_name": "Saraswati Educational Publishers Pvt Ltd",
+  "address": "45, Hazratganj, Lucknow, Uttar Pradesh",
+  "pincode": "226001",
+  "phone": "+91 94150 27164",
+  "email": "accounts@saraswatipublishers.example",
+  "signatory_name": "Alok Srivastava",
+  "documents": [
+    "GST_Certificate.pdf",
+    "PAN.pdf",
+    "bank_letter.pdf",
+    "broadband_bill.pdf"
+  ]
+}

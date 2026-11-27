@@ -1,0 +1,22 @@
+{
+  "company_name": "Hooghly Jute Products",
+  "legal_name": "Hooghly Jute Products Pvt Ltd",
+  "trade_name": "Hooghly Jute Products",
+  "country": "IN",
+  "pan": "KYTCH1623V",
+  "gstin": "19KYTCH1623V1ZW",
+  "bank_account": "859811187926",
+  "ifsc": "BCBL0O7A7JE",
+  "account_holder_name": "Hooghly Jute Products Pvt Ltd",
+  "address": "14, Strand Road, Kolkata, West Bengal",
+  "pincode": "700001",
+  "phone": "+91 98300 46219",
+  "email": "hooghlyjute@gmail.com",
+  "signatory_name": "Subhash Chatterjee",
+  "documents": [
+    "gst.pdf",
+    "IMG_20261029_093011.png",
+    "cheque.pdf",
+    "CESC_bill.pdf"
+  ]
+}

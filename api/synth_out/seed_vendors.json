@@ -1,0 +1,164 @@
+[
+  {
+    "name": "Apex Global Traders",
+    "status": "REJECTED",
+    "identifiers": {
+      "country": "IN",
+      "gstin": "27NFJFA5143N1ZJ",
+      "pan": "NFJFA5143N",
+      "bank_account": "355768444417",
+      "ifsc": "BCBL0FEJ1Z4",
+      "vat_number": null,
+      "iban": null,
+      "phone": "+91 98201 77345",
+      "email": "apexglobal.traders@gmail.com",
+      "address": "Unit 5, Dana Bunder, Masjid Bunder, Mumbai, Maharashtra",
+      "pincode": "400009",
+      "signatory_name": "Sameer Khanna"
+    }
+  },
+  {
+    "name": "Lotus Office Supplies Pvt Ltd",
+    "status": "APPROVED",
+    "identifiers": {
+      "country": "IN",
+      "gstin": "07XEICL2006T1Z9",
+      "pan": "XEICL2006T",
+      "bank_account": "5596093513787",
+      "ifsc": "DCOB07N0NMW",
+      "vat_number": null,
+      "iban": null,
+      "phone": "+91 98111 40562",
+      "email": "orders@lotusoffice.example",
+      "address": "F 34, Lajpat Nagar 2, New Delhi, Delhi",
+      "pincode": "110024",
+      "signatory_name": "Neha Arora"
+    }
+  },
+  {
+    "name": "Bluewave Exports Pvt Ltd",
+    "status": "APPROVED",
+    "identifiers": {
+      "country": "IN",
+      "gstin": "27VSHCB1001E1ZT",
+      "pan": "VSHCB1001E",
+      "bank_account": "1983806874404",
+      "ifsc": "KMBL05VU4FU",
+      "vat_number": null,
+      "iban": null,
+      "phone": "+91 98201 33908",
+      "email": "contact@bluewaveexports.example",
+      "address": "Office 1204, Trade Centre, Bandra Kurla Complex, Mumbai, Maharashtra",
+      "pincode": "400051",
+      "signatory_name": "Karan Mehra"
+    }
+  },
+  {
+    "name": "Orbit Consulting LLP",
+    "status": "APPROVED",
+    "identifiers": {
+      "country": "IN",
+      "gstin": "27MOKFO1301T1ZQ",
+      "pan": "MOKFO1301T",
+      "bank_account": "89693329085",
+      "ifsc": "SUBK0VKWG6E",
+      "vat_number": null,
+      "iban": null,
+      "phone": "+91 98673 21480",
+      "email": "partners@orbitconsulting.example",
+      "address": "Office 1204, Trade Centre, Bandra Kurla Complex, Mumbai, Maharashtra",
+      "pincode": "400051",
+      "signatory_name": "Ritu Bansal"
+    }
+  },
+  {
+    "name": "Tarang Media Pvt Ltd",
+    "status": "UNDER_REVIEW",
+    "identifiers": {
+      "country": "IN",
+      "gstin": "27BVLCT4124X1Z4",
+      "pan": "BVLCT4124X",
+      "bank_account": "788132500956",
+      "ifsc": "BCBL01SR4A0",
+      "vat_number": null,
+      "iban": null,
+      "phone": "+91 99300 58127",
+      "email": "studio@tarangmedia.example",
+      "address": "Office 1204, Trade Centre, Bandra Kurla Complex, Mumbai, Maharashtra",
+      "pincode": "400051",
+      "signatory_name": "Aditya Rao"
+    }
+  },
+  {
+    "name": "Nimbus Hardware Pvt Ltd",
+    "status": "APPROVED",
+    "identifiers": {
+      "country": "IN",
+      "gstin": "29UYQCN8944J1ZK",
+      "pan": "UYQCN8944J",
+      "bank_account": "431671754557",
+      "ifsc": "DCOB0TRVTP6",
+      "vat_number": null,
+      "iban": null,
+      "phone": "+91 99001 72436",
+      "email": "nimbushardware@gmail.com",
+      "address": "No 19, SP Road, Bengaluru, Karnataka",
+      "pincode": "560002",
+      "signatory_name": "Prakash Gowda"
+    }
+  },
+  {
+    "name": "Crescent Fabrics Pvt Ltd",
+    "status": "REJECTED",
+    "identifiers": {
+      "country": "IN",
+      "gstin": "24XNWCC3884Y1ZR",
+      "pan": "XNWCC3884Y",
+      "bank_account": "92021031437",
+      "ifsc": "KMBL0JBHTJ7",
+      "vat_number": null,
+      "iban": null,
+      "phone": "+91 98987 40312",
+      "email": "crescentfabrics@yahoo.co.in",
+      "address": "Shop 210, Ring Road Textile Market, Surat, Gujarat",
+      "pincode": "395002",
+      "signatory_name": "Jignesh Shah"
+    }
+  },
+  {
+    "name": "Pinnacle Steel Traders",
+    "status": "UNDER_REVIEW",
+    "identifiers": {
+      "country": "IN",
+      "gstin": "27NUNFP4807N1Z4",
+      "pan": "NUNFP4807N",
+      "bank_account": "923117122343",
+      "ifsc": "SUBK0FD0YG5",
+      "vat_number": null,
+      "iban": null,
+      "phone": "+91 97660 28415",
+      "email": "pinnaclesteel.pune@gmail.com",
+      "address": "Survey 54, Bhosari MIDC, Pune, Maharashtra",
+      "pincode": "411026",
+      "signatory_name": "Sachin Jadhav"
+    }
+  },
+  {
+    "name": "Hafen Logistik GmbH",
+    "status": "APPROVED",
+    "identifiers": {
+      "country": "DE",
+      "gstin": null,
+      "pan": null,
+      "bank_account": null,
+      "ifsc": null,
+      "vat_number": "DE250524441",
+      "iban": "DE08701391089244231862",
+      "phone": "+49 40 3087 5512",
+      "email": "konto@hafen-logistik.example",
+      "address": "Hafenstrasse 17, 20457 Hamburg",
+      "pincode": "20457",
+      "signatory_name": "Katrin Vogel"
+    }
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "company_name": "Anand Auto Components",
+  "legal_name": "Anand Auto Components Pvt Ltd",
+  "trade_name": "Anand Auto Components",
+  "country": "IN",
+  "pan": "CRZCA1772K",
+  "gstin": "29CRZCA1772K1ZU",
+  "bank_account": "70646673841",
+  "ifsc": "KMBL0SWKAJD",
+  "account_holder_name": "Anand Auto Components Pvt Ltd",
+  "address": "No 88, Bommasandra Industrial Area, Bengaluru, Karnataka",
+  "pincode": "560099",
+  "phone": "+91 98450 63271",
+  "email": "finance@anandauto.example",
+  "signatory_name": "Kiran Hegde",
+  "documents": [
+    "GSTRegistration.pdf",
+    "PAN_card.pdf",
+    "bank_letter.pdf",
+    "IMG_4471.png"
+  ]
+}

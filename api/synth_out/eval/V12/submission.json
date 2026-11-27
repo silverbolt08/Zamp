@@ -1,0 +1,22 @@
+{
+  "company_name": "Rathi Chemicals",
+  "legal_name": "Rathi Chemicals Pvt Ltd",
+  "trade_name": "Rathi Chemicals",
+  "country": "IN",
+  "pan": "DCPCR8396O",
+  "gstin": "24DCPCR8396O1Z7",
+  "bank_account": "90193681170604",
+  "ifsc": "BCBL054LBQG",
+  "account_holder_name": "Rathi Chemicals Pvt Ltd",
+  "address": "Plot 221, Sachin GIDC, Surat, Gujarat",
+  "pincode": "394230",
+  "phone": "+91 98250 47163",
+  "email": "purchase@rathichemicals.example",
+  "signatory_name": "Nikhil Rathi",
+  "documents": [
+    "GST_Certificate.pdf",
+    "document(1).png",
+    "bank_statement.pdf",
+    "electricity_bill_oct.pdf"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "company_name": "Nilgiri Tea Exports",
+  "legal_name": "Nilgiri Tea Exports Pvt Ltd",
+  "trade_name": "Nilgiri Tea Exports",
+  "country": "IN",
+  "pan": "FWZCN3092U",
+  "gstin": "33FWZCN3092U1ZU",
+  "bank_account": "93636962594",
+  "ifsc": "KMBL0RPY6M4",
+  "account_holder_name": "Nilgiri Tea Exports Pvt Ltd",
+  "address": "No 7, Race Course Road, Coimbatore, Tamil Nadu",
+  "pincode": "641018",
+  "phone": "+91 94430 18275",
+  "email": "nilgiriteaexports@yahoo.co.in",
+  "signatory_name": "Arun Subramaniam",
+  "documents": [
+    "GST_Certificate.pdf",
+    "PAN.pdf",
+    "bank_letter.pdf",
+    "broadband_bill_jul.pdf"
+  ]
+}

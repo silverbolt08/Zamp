@@ -1,0 +1,22 @@
+{
+  "company_name": "Tapti Cotton Ginning",
+  "legal_name": "Tapti Cotton Ginning Pvt Ltd",
+  "trade_name": "Tapti Cotton Ginning",
+  "country": "IN",
+  "pan": "SSQCT3323C",
+  "gstin": "27SSQCT3323C1ZW",
+  "bank_account": "93020406375763",
+  "ifsc": "BCBL098RLA1",
+  "account_holder_name": "Tapti Cotton Ginning Pvt Ltd",
+  "address": "Plot 31, MIDC Area, Jalgaon, Maharashtra",
+  "pincode": "425003",
+  "phone": "+91 94220 18376",
+  "email": "office@tapticotton.example",
+  "signatory_name": "Sunil Patil",
+  "documents": [
+    "GST_Certificate.pdf",
+    "scan_0047.png",
+    "cancelled_cheque.pdf",
+    "rent_agreement.pdf"
+  ]
+}

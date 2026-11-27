@@ -1,0 +1,142 @@
+{
+  "HP": {
+    "expected": "APPROVED",
+    "codes": []
+  },
+  "E1": {
+    "expected": "REJECTED",
+    "codes": [
+      "SHARED_BANK_WITH_REJECTED"
+    ]
+  },
+  "E2A": {
+    "expected": "APPROVED",
+    "codes": []
+  },
+  "E2B": {
+    "expected": "PENDING_VENDOR",
+    "codes": [
+      "BANK_ACCOUNT_NOT_IN_COMPANY_NAME"
+    ]
+  },
+  "E3": {
+    "expected": "PENDING_VENDOR",
+    "codes": [
+      "DOC_MISSING"
+    ]
+  },
+  "E4": {
+    "expected": "REJECTED",
+    "codes": [
+      "REGISTRY_GSTIN_MISMATCH",
+      "EDIT_METADATA"
+    ]
+  },
+  "V07": {
+    "expected": "REJECTED",
+    "codes": [
+      "GSTIN_CANCELLED"
+    ]
+  },
+  "V08": {
+    "expected": "REJECTED",
+    "codes": [
+      "GSTIN_SUSPENDED"
+    ]
+  },
+  "V09": {
+    "expected": "REJECTED",
+    "codes": [
+      "SANCTIONS_HIT"
+    ]
+  },
+  "V10": {
+    "expected": "PENDING_STAFF",
+    "codes": [
+      "SANCTIONS_POSSIBLE"
+    ]
+  },
+  "V11": {
+    "expected": "PENDING_VENDOR",
+    "codes": [
+      "DOC_STALE"
+    ]
+  },
+  "V12": {
+    "expected": "PENDING_VENDOR",
+    "codes": [
+      "FIELD_INVALID",
+      "FIELD_MISMATCH"
+    ]
+  },
+  "V13": {
+    "expected": "PENDING_VENDOR",
+    "codes": [
+      "FIELD_INVALID"
+    ]
+  },
+  "V14": {
+    "expected": "PENDING_VENDOR",
+    "codes": [
+      "FIELD_INVALID"
+    ]
+  },
+  "V15": {
+    "expected": "APPROVED",
+    "codes": []
+  },
+  "V16": {
+    "expected": "PENDING_VENDOR",
+    "codes": [
+      "FIELD_INVALID"
+    ]
+  },
+  "V17": {
+    "expected": "PENDING_STAFF",
+    "codes": [
+      "GRAPH_LINK_REVIEW"
+    ]
+  },
+  "V18": {
+    "expected": "APPROVED",
+    "codes": []
+  },
+  "V19": {
+    "expected": "APPROVED",
+    "codes": []
+  },
+  "V20": {
+    "expected": "APPROVED",
+    "codes": []
+  },
+  "V21": {
+    "expected": "PENDING_STAFF",
+    "codes": [
+      "LOW_CONFIDENCE"
+    ]
+  },
+  "V22": {
+    "expected": "PENDING_STAFF",
+    "codes": [
+      "EDIT_METADATA"
+    ]
+  },
+  "V23": {
+    "expected": "PENDING_VENDOR",
+    "codes": [
+      "FIELD_MISMATCH"
+    ]
+  },
+  "V24": {
+    "expected": "PENDING_VENDOR",
+    "codes": [
+      "DOC_MISSING"
+    ]
+  },
+  "V25": {
+    "expected": "PENDING_STAFF",
+    "codes": [
+      "REGISTRY_NAME_PARTIAL"
+    ]
+  }
+}

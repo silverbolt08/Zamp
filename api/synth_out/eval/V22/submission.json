@@ -1,0 +1,22 @@
+{
+  "company_name": "Aravali Stone Crafts",
+  "legal_name": "Aravali Stone Crafts Pvt Ltd",
+  "trade_name": "Aravali Stone Crafts",
+  "country": "IN",
+  "pan": "BKECA1619O",
+  "gstin": "08BKECA1619O1ZW",
+  "bank_account": "72207509584116",
+  "ifsc": "KMBL0KS3X2V",
+  "account_holder_name": "Aravali Stone Crafts Pvt Ltd",
+  "address": "G 112, RIICO Industrial Area, Sitapura, Jaipur, Rajasthan",
+  "pincode": "302022",
+  "phone": "+91 94140 37281",
+  "email": "exports@aravalistone.example",
+  "signatory_name": "Manish Agarwal",
+  "documents": [
+    "GST_Certificate.pdf",
+    "PAN.pdf",
+    "bank_letter_signed.pdf",
+    "broadband_bill.pdf"
+  ]
+}

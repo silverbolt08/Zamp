@@ -1,0 +1,19 @@
+{
+  "company_name": "Rheinwerk Feinmechanik",
+  "legal_name": "Rheinwerk Feinmechanik GmbH",
+  "trade_name": "Rheinwerk Feinmechanik",
+  "country": "DE",
+  "vat_number": "DE545119819",
+  "iban": "DE98528695438888205213",
+  "account_holder_name": "Rheinwerk Feinmechanik GmbH",
+  "address": "Bonner Strasse 211, 50968 Köln",
+  "pincode": "50968",
+  "phone": "+49 221 3398 1270",
+  "email": "finanzen@rheinwerk-feinmechanik.example",
+  "signatory_name": "Sabine Hoffmann",
+  "documents": [
+    "VAT_certificate.pdf",
+    "IBAN_Nachweis.pdf",
+    "scan_20261106.png"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "company_name": "Mandovi Boatbuilders",
+  "legal_name": "Mandovi Boatbuilders Pvt Ltd",
+  "trade_name": "Mandovi Boatbuilders",
+  "country": "IN",
+  "pan": "DTBCM9220P",
+  "gstin": "30DTBCM9220P1Z9",
+  "bank_account": "33080152817052",
+  "ifsc": "SUBK0GI5R3X",
+  "account_holder_name": "Mandovi Boatbuilders Pvt Ltd",
+  "address": "Survey 112, Verna Industrial Estate, Verna, Goa",
+  "pincode": "403722",
+  "phone": "+91 98221 63470",
+  "email": "mandoviboats@gmail.com",
+  "signatory_name": "Francis Fernandes",
+  "documents": [
+    "GST_Certificate.pdf",
+    "IMG_8812.png",
+    "statement.pdf",
+    "electricity_bill.pdf"
+  ]
+}

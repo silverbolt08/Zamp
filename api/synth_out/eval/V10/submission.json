@@ -1,0 +1,22 @@
+{
+  "company_name": "Chinar Handicrafts",
+  "legal_name": "Chinar Handicrafts Pvt Ltd",
+  "trade_name": "Chinar Handicrafts",
+  "country": "IN",
+  "pan": "ECDCC1012M",
+  "gstin": "01ECDCC1012M1Z4",
+  "bank_account": "647013384919",
+  "ifsc": "BCBL08D514I",
+  "account_holder_name": "Chinar Handicrafts Pvt Ltd",
+  "address": "Lal Chowk, Residency Road, Srinagar, Jammu and Kashmir",
+  "pincode": "190001",
+  "phone": "+91 94190 52731",
+  "email": "accounts@chinarhandicrafts.example",
+  "signatory_name": "Firdous Ahmad Butt",
+  "documents": [
+    "GST_REG-06.pdf",
+    "pan.pdf",
+    "cheque_scan.png",
+    "electricity_bill.pdf"
+  ]
+}
