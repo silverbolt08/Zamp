@@ -7,7 +7,7 @@ import os
 import re
 import shutil
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 from rapidfuzz import fuzz
 
 log = logging.getLogger(__name__)
@@ -39,29 +39,49 @@ def _tesseract():
     return pytesseract
 
 
-def _pages(content: bytes, mime: str) -> list[Image.Image]:
+# Each page is read twice and the texts concatenated, so either reading can confirm a value.
+# Tesseract's LSTM misreads the odd character on clean renders (6 -> E, 0 -> O0, 2 -> Z2), and
+# which characters it misreads depends on pixel scale, sharpening and page segmentation, so
+# two readings that differ in all three rarely fail on the same value. The pair was chosen on
+# the generated corpus under both Tesseract 5.4 (Windows) and 5.5 (Debian image); standard
+# flags only. Each reading: (PDF render dpi, filter, tesseract config). Images are read at
+# their own resolution.
+_READINGS = (
+    (150, None, ""),  # full-page layout analysis, as Tesseract defaults
+    (200, ImageFilter.UnsharpMask(radius=2, percent=150, threshold=3), "--oem 1 --psm 11"),
+)
+
+
+def _pages(content: bytes, mime: str) -> list[dict[int, Image.Image]]:
+    """Each page as {dpi: image} for every dpi the readings use."""
+    dpis = sorted({dpi for dpi, _, _ in _READINGS})
     if mime == "application/pdf":
         import pypdfium2 as pdfium
 
         pdf = pdfium.PdfDocument(content)
         try:
-            return [pdf[i].render(scale=200 / 72).to_pil() for i in range(len(pdf))]
+            return [{d: pdf[i].render(scale=d / 72).to_pil() for d in dpis}
+                    for i in range(len(pdf))]
         finally:
             pdf.close()
-    return [Image.open(io.BytesIO(content))]
-
-
-def _prepare(img: Image.Image, pt) -> Image.Image:
+    img = Image.open(io.BytesIO(content))
     img = ImageOps.exif_transpose(img) or img
-    img = img.convert("RGB")
+    return [dict.fromkeys(dpis, img)]
+
+
+def _rotation(img: Image.Image, pt) -> int:
+    """Clockwise degrees the page is turned, from Tesseract OSD; 0 if OSD can't tell."""
     try:
-        osd = pt.image_to_osd(img)
-        m = re.search(r"Rotate:\s*(\d+)", osd)
-        angle = int(m.group(1)) if m else 0
-        if angle:
-            img = img.rotate(-angle, expand=True, fillcolor=(255, 255, 255))
-    except Exception:  # OSD fails on low-text images; proceed unrotated
-        pass
+        m = re.search(r"Rotate:\s*(\d+)", pt.image_to_osd(img.convert("RGB")))
+        return int(m.group(1)) if m else 0
+    except Exception:  # noqa: BLE001 - OSD fails on low-text images; proceed unrotated
+        return 0
+
+
+def _prepare(img: Image.Image, angle: int) -> Image.Image:
+    img = img.convert("RGB")
+    if angle:
+        img = img.rotate(-angle, expand=True, fillcolor=(255, 255, 255))
     return ImageOps.autocontrast(ImageOps.grayscale(img))
 
 
@@ -71,7 +91,12 @@ def ocr_text(content: bytes, mime: str) -> str:
         pt = _tesseract()
         if pt is None:
             return ""
-        out = [pt.image_to_string(_prepare(p, pt)) for p in _pages(content, mime)]
+        out = []
+        for renders in _pages(content, mime):
+            angle = _rotation(renders[max(renders)], pt)  # once per page, at the best render
+            for dpi, filt, config in _READINGS:
+                img = _prepare(renders[dpi], angle)
+                out.append(pt.image_to_string(img.filter(filt) if filt else img, config=config))
     except Exception:
         log.exception("OCR failed")
         return ""

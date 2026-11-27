@@ -118,6 +118,20 @@ async def test_hp_ends_approved_with_all_checks(api, pg):
     assert events[-1][2] == {"status": "APPROVED"}
 
 
+@pytest.mark.parametrize("scenario, expected", [
+    ("HP", "APPROVED"), ("E2A", "APPROVED"), ("E2B", "PENDING_VENDOR"), ("E3", "PENDING_VENDOR"),
+])  # E1/E4 need the graph and integrity stages from later phases
+async def test_demo_scenario_first_decision_matches_ground_truth(api, pg, scenario, expected):
+    resp = await api.post(f"/api/demo/scenarios/{scenario}/run", params={"as_of": AS_OF})
+    assert resp.status_code == 202, resp.text
+    run_id = resp.json()["run_id"]
+    await runner.wait_idle(run_id)
+
+    detail = (await api.get(f"/api/runs/{run_id}")).json()
+    assert detail["status"] == expected, {
+        k: c["summary"] for k, c in detail["checks"].items() if c["outcome"] != "ok"}
+
+
 async def test_run_list_and_document_download(api, pg):
     run_id = (await api.post("/api/demo/scenarios/HP/run", params={"as_of": AS_OF})).json()[
         "run_id"]

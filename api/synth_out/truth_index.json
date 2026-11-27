@@ -198,37 +198,6 @@
     "issued_on": "2026-10-23",
     "raw_notes": null
   },
-  "1b345fd784ebb47812f943053291ede3e9d47a279160fa0d808def1ec984bea0": {
-    "doc_type": "GST_CERTIFICATE",
-    "fields": {
-      "gstin": {
-        "value": "33FWZCN3092U1ZU",
-        "confidence": 0.95
-      },
-      "legal_name": {
-        "value": "Nilgiri Tea Exports Pvt Ltd",
-        "confidence": 0.95
-      },
-      "trade_name": {
-        "value": "Nilgiri Tea Exports",
-        "confidence": 0.95
-      },
-      "address": {
-        "value": "No 7, Race Course Road, Coimbatore, Tamil Nadu",
-        "confidence": 0.95
-      },
-      "pincode": {
-        "value": "641018",
-        "confidence": 0.95
-      },
-      "registration_date": {
-        "value": "25/09/2017",
-        "confidence": 0.95
-      }
-    },
-    "issued_on": "2017-09-25",
-    "raw_notes": null
-  },
   "1c851faf87ec84c6e04974ea9103dc1b0a924da06107b26aceda4f11ee370747": {
     "doc_type": "ADDRESS_PROOF",
     "fields": {
@@ -250,37 +219,6 @@
       }
     },
     "issued_on": "2026-07-10",
-    "raw_notes": null
-  },
-  "1f53ad3c6652002cef60559fc8c188bd348b0020c54a20b531a911249a082d4c": {
-    "doc_type": "GST_CERTIFICATE",
-    "fields": {
-      "gstin": {
-        "value": "19KYTCH1623V1ZW",
-        "confidence": 0.95
-      },
-      "legal_name": {
-        "value": "Hooghly Jute Products Pvt Ltd",
-        "confidence": 0.95
-      },
-      "trade_name": {
-        "value": "Hooghly Jute Products",
-        "confidence": 0.95
-      },
-      "address": {
-        "value": "14, Strand Road, Kolkata, West Bengal",
-        "confidence": 0.95
-      },
-      "pincode": {
-        "value": "700001",
-        "confidence": 0.95
-      },
-      "registration_date": {
-        "value": "26/02/2018",
-        "confidence": 0.95
-      }
-    },
-    "issued_on": "2018-02-26",
     "raw_notes": null
   },
   "20ec757626edec3ac495f8624fcc29e1938d772ef911ce8a5f90a85c695c3a61": {
@@ -396,37 +334,6 @@
       }
     },
     "issued_on": "2026-10-23",
-    "raw_notes": null
-  },
-  "33d05f64d5ad2f4a01fcc01335d46073df2037d164da2822c9bf12bd2aee02d2": {
-    "doc_type": "GST_CERTIFICATE",
-    "fields": {
-      "gstin": {
-        "value": "32BWWCC9409C1ZA",
-        "confidence": 0.95
-      },
-      "legal_name": {
-        "value": "Coastal Marine Supplies Pvt Ltd",
-        "confidence": 0.95
-      },
-      "trade_name": {
-        "value": "Coastal Marine Supplies",
-        "confidence": 0.95
-      },
-      "address": {
-        "value": "Door 41/2207, Willingdon Island, Kochi, Kerala",
-        "confidence": 0.95
-      },
-      "pincode": {
-        "value": "682003",
-        "confidence": 0.95
-      },
-      "registration_date": {
-        "value": "30/09/2019",
-        "confidence": 0.95
-      }
-    },
-    "issued_on": "2019-09-30",
     "raw_notes": null
   },
   "3402014ce47eae94b74d5a5e07c8313bc9b004d875f54e1ed2ac7a30a387b809": {
@@ -571,6 +478,37 @@
     "issued_on": "2018-08-20",
     "raw_notes": null
   },
+  "433d2a76f2eee28efa77b164bb8211419412480c8e88d1483f50a760f634481e": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "32BWWCC9409C1ZA",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Coastal Marine Supplies Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Coastal Marine Supplies",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Door 41/2207, Willingdon Island, Kochi, Kerala",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "682003",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "30/09/2019",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2019-09-30",
+    "raw_notes": null
+  },
   "46a4b16946fe97966e6dfc072317661d794fe0618bae4f13e51937047deb19ce": {
     "doc_type": "GST_CERTIFICATE",
     "fields": {
@@ -633,6 +571,68 @@
     "issued_on": "2022-03-07",
     "raw_notes": null
   },
+  "4f22b2714985e62dc27934326e93816a102cf0882bfbbd2bd7b68ac7fa424e95": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "29CRZCA1772K1ZU",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Anand Auto Components Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Anand Auto Components",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "No 88, Bommasandra Industrial Area, Bengaluru, Karnataka",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "560099",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "12/02/2019",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2019-02-12",
+    "raw_notes": null
+  },
+  "510011a16563f7366f891d74a8f960486ccfcbbb398bd339cfb687434cbf08bc": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "19KYTCH1623V1ZW",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Hooghly Jute Products Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Hooghly Jute Products",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "14, Strand Road, Kolkata, West Bengal",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "700001",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "26/02/2018",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2018-02-26",
+    "raw_notes": null
+  },
   "5779c4bc8fa2bd8c2cde1b677c3c6609b3674717dd0a1b706e11189227c41f25": {
     "doc_type": "ADDRESS_PROOF",
     "fields": {
@@ -692,37 +692,6 @@
       }
     },
     "issued_on": "2026-11-05",
-    "raw_notes": null
-  },
-  "666b0402f830a5c86bcb97cb9d3e8ff5bcf331c0a15a0804f783a92290dbd9fd": {
-    "doc_type": "GST_CERTIFICATE",
-    "fields": {
-      "gstin": {
-        "value": "08BKECA1619O1ZW",
-        "confidence": 0.95
-      },
-      "legal_name": {
-        "value": "Aravali Stone Crafts Pvt Ltd",
-        "confidence": 0.95
-      },
-      "trade_name": {
-        "value": "Aravali Stone Crafts",
-        "confidence": 0.95
-      },
-      "address": {
-        "value": "G 112, RIICO Industrial Area, Sitapura, Jaipur, Rajasthan",
-        "confidence": 0.95
-      },
-      "pincode": {
-        "value": "302022",
-        "confidence": 0.95
-      },
-      "registration_date": {
-        "value": "09/12/2019",
-        "confidence": 0.95
-      }
-    },
-    "issued_on": "2019-12-09",
     "raw_notes": null
   },
   "66b3abadd0e3d3d0f3dd542d3b6d560106694803be22b08b4ac1b91a09284453": {
@@ -850,37 +819,6 @@
       }
     },
     "issued_on": "2026-10-23",
-    "raw_notes": null
-  },
-  "6f67eb858795363da5f85ec46eccd792b6e1b91984ca1d2c275a7fc6486eda2d": {
-    "doc_type": "GST_CERTIFICATE",
-    "fields": {
-      "gstin": {
-        "value": "09YWKCS0950P1ZT",
-        "confidence": 0.95
-      },
-      "legal_name": {
-        "value": "Saraswati Educational Publishers Pvt Ltd",
-        "confidence": 0.95
-      },
-      "trade_name": {
-        "value": "Saraswati Educational Publishers",
-        "confidence": 0.95
-      },
-      "address": {
-        "value": "45, Hazratganj, Lucknow, Uttar Pradesh",
-        "confidence": 0.95
-      },
-      "pincode": {
-        "value": "226001",
-        "confidence": 0.95
-      },
-      "registration_date": {
-        "value": "04/12/2017",
-        "confidence": 0.95
-      }
-    },
-    "issued_on": "2017-12-04",
     "raw_notes": null
   },
   "73632a73e12511cf38401708850b2acccfe6a4319ca4298814b5c838648f4033": {
@@ -1015,6 +953,37 @@
       }
     },
     "issued_on": "2019-05-06",
+    "raw_notes": null
+  },
+  "81ed5c600bd7f2797f3ff639fcecc7ab5499c24d924b053915d2ee5844c712af": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "36SGKCO0147N1ZA",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Ojas Lifesciences Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Ojas Lifesciences",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Plot 45, IDA Jeedimetla, Hyderabad, Telangana",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "500055",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "11/01/2021",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2021-01-11",
     "raw_notes": null
   },
   "856e013a4d25565c6f911acce0bff350e170870b628c7b42e79a5dbda7324c04": {
@@ -1344,6 +1313,37 @@
     "issued_on": "2026-11-15",
     "raw_notes": null
   },
+  "95fe9802f85010dd934440a49490d3c6bf5d8cb086af38baae2629e0a3759ac1": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "33FWZCN3092U1ZU",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Nilgiri Tea Exports Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Nilgiri Tea Exports",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "No 7, Race Course Road, Coimbatore, Tamil Nadu",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "641018",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "25/09/2017",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2017-09-25",
+    "raw_notes": null
+  },
   "971d4f0f7e42b036dc68fb18255a6ebeef1cf018314739fec967acc5949262e1": {
     "doc_type": "PAN_CARD",
     "fields": {
@@ -1532,6 +1532,37 @@
     "issued_on": "2026-10-23",
     "raw_notes": null
   },
+  "ad0aeb693c4c570d0ac550261e46dd2bc272a3d564241b00e1b0dfa2e5826c2b": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "08BKECA1619O1ZW",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Aravali Stone Crafts Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Aravali Stone Crafts",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "G 112, RIICO Industrial Area, Sitapura, Jaipur, Rajasthan",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "302022",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "09/12/2019",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2019-12-09",
+    "raw_notes": null
+  },
   "ade56a3744ffdc73de0b91dc4d04ccd38d0c04a310234c2f088663661ed7c946": {
     "doc_type": "PAN_CARD",
     "fields": {
@@ -1560,37 +1591,6 @@
       }
     },
     "issued_on": "2016-07-11",
-    "raw_notes": null
-  },
-  "b4d0fe90df38ac99c337d2966f7db4f50072ed9a756663d3f80a2c44b8e3e350": {
-    "doc_type": "GST_CERTIFICATE",
-    "fields": {
-      "gstin": {
-        "value": "24XUVCM8470Q1ZK",
-        "confidence": 0.95
-      },
-      "legal_name": {
-        "value": "Meridian Polymers Pvt Ltd",
-        "confidence": 0.95
-      },
-      "trade_name": {
-        "value": "Meridian Polymers",
-        "confidence": 0.95
-      },
-      "address": {
-        "value": "Plot 18, GIDC Estate, Vatva, Ahmedabad, Gujarat",
-        "confidence": 0.95
-      },
-      "pincode": {
-        "value": "382445",
-        "confidence": 0.95
-      },
-      "registration_date": {
-        "value": "03/08/2021",
-        "confidence": 0.95
-      }
-    },
-    "issued_on": "2021-08-03",
     "raw_notes": null
   },
   "b6010ee68ef640fe87ae892008f0f23b5143a8019676ee3f30c27f667966634e": {
@@ -1981,6 +1981,37 @@
     "issued_on": "2020-06-18",
     "raw_notes": null
   },
+  "d89ed8cea7b8243a7b2a2eee3ab2554e87b1418e302186011a84f6de921eefce": {
+    "doc_type": "GST_CERTIFICATE",
+    "fields": {
+      "gstin": {
+        "value": "24XUVCM8470Q1ZK",
+        "confidence": 0.95
+      },
+      "legal_name": {
+        "value": "Meridian Polymers Pvt Ltd",
+        "confidence": 0.95
+      },
+      "trade_name": {
+        "value": "Meridian Polymers",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "Plot 18, GIDC Estate, Vatva, Ahmedabad, Gujarat",
+        "confidence": 0.95
+      },
+      "pincode": {
+        "value": "382445",
+        "confidence": 0.95
+      },
+      "registration_date": {
+        "value": "03/08/2021",
+        "confidence": 0.95
+      }
+    },
+    "issued_on": "2021-08-03",
+    "raw_notes": null
+  },
   "dd6e35806c626cd22d71785f8f8f0f228c4a40264833ec1bf23126f2ce0e6a2a": {
     "doc_type": "BANK_PROOF",
     "fields": {
@@ -2165,35 +2196,35 @@
     "issued_on": "2026-10-23",
     "raw_notes": null
   },
-  "f2986e64da40d77fa9e71825c9966f7ddcba1cce01b01c14f943275b1391e4ca": {
+  "eee9240d38e0152e0b9a6d3addd64f46228e90f6c5e5c9707f8a9fdd38682673": {
     "doc_type": "GST_CERTIFICATE",
     "fields": {
       "gstin": {
-        "value": "29CRZCA1772K1ZU",
+        "value": "09YWKCS0950P1ZT",
         "confidence": 0.95
       },
       "legal_name": {
-        "value": "Anand Auto Components Pvt Ltd",
+        "value": "Saraswati Educational Publishers Pvt Ltd",
         "confidence": 0.95
       },
       "trade_name": {
-        "value": "Anand Auto Components",
+        "value": "Saraswati Educational Publishers",
         "confidence": 0.95
       },
       "address": {
-        "value": "No 88, Bommasandra Industrial Area, Bengaluru, Karnataka",
+        "value": "45, Hazratganj, Lucknow, Uttar Pradesh",
         "confidence": 0.95
       },
       "pincode": {
-        "value": "560099",
+        "value": "226001",
         "confidence": 0.95
       },
       "registration_date": {
-        "value": "12/02/2019",
+        "value": "04/12/2017",
         "confidence": 0.95
       }
     },
-    "issued_on": "2019-02-12",
+    "issued_on": "2017-12-04",
     "raw_notes": null
   },
   "f46a255d34c95c95049ec1cde6982564e59a67de0f03ee9b580f745fa0304a62": {
@@ -2232,37 +2263,6 @@
       }
     },
     "issued_on": "2020-03-04",
-    "raw_notes": null
-  },
-  "f948f97161e6bba40297f50982c15a6b55176ba0537d9c8ca0db47ac86d07d9c": {
-    "doc_type": "GST_CERTIFICATE",
-    "fields": {
-      "gstin": {
-        "value": "36SGKCO0147N1ZA",
-        "confidence": 0.95
-      },
-      "legal_name": {
-        "value": "Ojas Lifesciences Pvt Ltd",
-        "confidence": 0.95
-      },
-      "trade_name": {
-        "value": "Ojas Lifesciences",
-        "confidence": 0.95
-      },
-      "address": {
-        "value": "Plot 45, IDA Jeedimetla, Hyderabad, Telangana",
-        "confidence": 0.95
-      },
-      "pincode": {
-        "value": "500055",
-        "confidence": 0.95
-      },
-      "registration_date": {
-        "value": "11/01/2021",
-        "confidence": 0.95
-      }
-    },
-    "issued_on": "2021-01-11",
     "raw_notes": null
   },
   "fa06ee89ecf11630447cd33e662de1f03cf83472753550bf3d1bce06d7d20872": {

@@ -112,7 +112,9 @@ def layout_attested_copy(c, v, vendor, doc):
     p.text(56, y - 26, "Government of India", "Times-Roman", 11)
     p.text(56, y - 48, "REGISTRATION CERTIFICATE", "Times-Bold", 14)
     p.text(56, y - 74, "Registration Number", "Times-Roman", 11)
-    p.text(200, y - 74, ":  " + (v["gstin"] or ""), "Times-Bold", 12)
+    # The GSTIN is typed in Helvetica-Bold like the other layouts: Tesseract reads Times-Bold
+    # "09" as "OO", which would leave the ID unconfirmed on an otherwise clean certificate.
+    p.text(200, y - 74, ":  " + (v["gstin"] or ""), "Helvetica-Bold", 12)
     y = p.kv(52, y - 88, _rows(v, k), 200, 290, size=11, font="Times-Roman",
              label_font="Times-Roman")
     p.text(56, y - 16, "9. Particulars of Approving Authority", "Times-Roman", 11)
