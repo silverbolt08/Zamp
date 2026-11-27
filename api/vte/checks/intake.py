@@ -5,6 +5,7 @@ A field the OCR cannot confirm is downgraded to staff review, never rejected.
 from __future__ import annotations
 
 import asyncio
+import re
 
 from vte.checks.catalog import make_result
 from vte.checks.formats import norm_id
@@ -16,13 +17,32 @@ from vte.ocr import ocr_text, value_in_text
 CONFIDENCE_THRESHOLD = 0.75
 _ID_FIELDS = {"gstin", "pan", "ifsc", "account_number", "iban", "vat_number", "pincode"}
 
-_KEYWORDS: list[tuple[DocType, tuple[str, ...]]] = [
-    (DocType.GST_CERTIFICATE, ("GOODS AND SERVICES TAX", "GSTIN")),
-    (DocType.PAN_CARD, ("INCOME TAX DEPARTMENT", "PERMANENT ACCOUNT NUMBER")),
-    (DocType.BANK_PROOF, ("IFSC", "IBAN", "CANCELLED")),
-    (DocType.VAT_CERTIFICATE, ("VAT", "UMSATZSTEUER", "TVA", "BTW")),
-    (DocType.ADDRESS_PROOF, ("ELECTRICITY", "UTILITY", "BILL", "WATER", "BROADBAND", "BILLING")),
-]
+# (phrase, weight): strong title phrases weigh 3, weak words 1. A bare GSTIN pattern weighs 0
+# because utility bills commonly print one.
+_KEYWORDS: dict[DocType, list[tuple[str, int]]] = {
+    DocType.GST_CERTIFICATE: [
+        ("FORM GST REG-06", 3), ("REGISTRATION CERTIFICATE", 3),
+        ("GOODS AND SERVICES TAX", 3), ("GSTIN", 1),
+    ],
+    DocType.PAN_CARD: [
+        ("PERMANENT ACCOUNT NUMBER", 3), ("INCOME TAX DEPARTMENT", 3), ("PAN", 1),
+    ],
+    DocType.BANK_PROOF: [
+        ("CANCELLED CHEQUE", 3), ("IFSC", 3), ("IBAN", 3), ("CANCELLED", 1), ("CHEQUE", 1),
+    ],
+    DocType.VAT_CERTIFICATE: [
+        ("UMSATZSTEUER", 3), ("TVA INTRACOMMUNAUTAIRE", 3), ("NUMÉRO DE TVA", 3),
+        ("BTW-NUMMER", 3), ("VAT REGISTRATION", 3), ("VAT", 1), ("TVA", 1), ("BTW", 1),
+    ],
+    DocType.ADDRESS_PROOF: [
+        ("BILL DATE", 3), ("AMOUNT DUE", 3), ("CONSUMER NO", 3), ("ELECTRICITY BILL", 3),
+        ("ELECTRICITY", 1), ("UTILITY", 1), ("BILL", 1), ("WATER", 1), ("BROADBAND", 1),
+    ],
+}
+_PATTERNS = {
+    dt: [(re.compile(r"(?<!\w)" + re.escape(w) + r"(?!\w)"), wt) for w, wt in ws]
+    for dt, ws in _KEYWORDS.items()
+}
 _INDIA = [DocType.GST_CERTIFICATE, DocType.PAN_CARD, DocType.BANK_PROOF, DocType.ADDRESS_PROOF]
 _EU = [DocType.VAT_CERTIFICATE, DocType.BANK_PROOF, DocType.ADDRESS_PROOF]
 _REQUEST_TEXT = {
@@ -34,12 +54,13 @@ _REQUEST_TEXT = {
 }
 
 
-def _classify(ocr: str) -> DocType:
+def classify_text(ocr: str) -> DocType:
+    """Score each type by word-boundary keyword matches; ties and zero -> UNKNOWN."""
     up = ocr.upper()
-    for dt, words in _KEYWORDS:
-        if any(w in up for w in words):
-            return dt
-    return DocType.UNKNOWN
+    scores = {dt: sum(wt for rx, wt in pats if rx.search(up)) for dt, pats in _PATTERNS.items()}
+    top = max(scores.values())
+    winners = [dt for dt, v in scores.items() if v == top]
+    return winners[0] if top > 0 and len(winners) == 1 else DocType.UNKNOWN
 
 
 async def extract_document(provider: LLMProvider, doc: DocumentRow) -> Extraction:
@@ -48,12 +69,16 @@ async def extract_document(provider: LLMProvider, doc: DocumentRow) -> Extractio
             DocumentInput(sha256=doc.sha256, mime=doc.mime, content=doc.content)
         )
     except LLMUnavailable:
-        return Extraction(doc_type=DocType.UNKNOWN, fields={}, raw_notes="llm_unavailable")
+        ocr = await asyncio.to_thread(ocr_text, doc.content, doc.mime)
+        return Extraction(
+            doc_type=classify_text(ocr) if ocr.strip() else DocType.UNKNOWN,
+            fields={}, raw_notes="llm_unavailable",
+        )
     ocr = await asyncio.to_thread(ocr_text, doc.content, doc.mime)  # once per document
     has_ocr = bool(ocr.strip())
     notes = ext.raw_notes
     if ext.doc_type == DocType.UNKNOWN and has_ocr:
-        ext = ext.model_copy(update={"doc_type": _classify(ocr)})
+        ext = ext.model_copy(update={"doc_type": classify_text(ocr)})
     allowed = FIELDS_BY_TYPE.get(ext.doc_type, [])
     fields: dict[str, ExtractedField] = {}
     for name, f in ext.fields.items():
@@ -70,26 +95,51 @@ async def extract_document(provider: LLMProvider, doc: DocumentRow) -> Extractio
     return ext.model_copy(update={"fields": fields, "raw_notes": notes})
 
 
-def best_doc(extractions: dict[str, Extraction], doc_type: DocType) -> tuple[str, Extraction] | None:
-    """Latest document of this type. The mapping's insertion order is the caller's
-    (attempt, id) order, so the last match wins."""
-    found = [(i, e) for i, e in extractions.items() if e.doc_type == doc_type]
-    return found[-1] if found else None
+def _is_outage(ext: Extraction) -> bool:
+    return bool(ext.raw_notes and "llm_unavailable" in ext.raw_notes)
 
 
-def extraction_checks(extractions: dict[str, Extraction]) -> list[CheckResult]:
+def best_doc(
+    extractions: dict[str, Extraction], doc_type: DocType, attempts: dict[str, int]
+) -> tuple[str, Extraction] | None:
+    """Latest document of this type: max by (attempt, insertion index)."""
+    found = [(attempts.get(i, 0), n, i, e)
+             for n, (i, e) in enumerate(extractions.items()) if e.doc_type == doc_type]
+    if not found:
+        return None
+    _, _, doc_id, ext = max(found, key=lambda t: (t[0], t[1]))
+    return doc_id, ext
+
+
+def extraction_checks(
+    extractions: dict[str, Extraction], attempts: dict[str, int]
+) -> list[CheckResult]:
+    rule = (
+        "Fields read from the document must be confirmed by OCR and have confidence "
+        f">= {CONFIDENCE_THRESHOLD}; otherwise they go to staff review."
+    )
+    targets: list[tuple[str, str, Extraction]] = []
+    for dt in sorted({e.doc_type for e in extractions.values()} - {DocType.UNKNOWN},
+                     key=lambda t: t.value):
+        doc_id, ext = best_doc(extractions, dt, attempts)
+        targets.append((f"extract.{dt.value}", doc_id, ext))
+    for doc_id, ext in extractions.items():
+        if ext.doc_type == DocType.UNKNOWN:
+            targets.append((f"extract.UNKNOWN.{doc_id[:8]}", doc_id, ext))
     results = []
-    for dt in sorted({e.doc_type for e in extractions.values()}, key=lambda t: t.value):
-        doc_id, ext = best_doc(extractions, dt)
-        cid, deps = f"extract.{dt.value}", [f"doc:{dt.value}"]
-        rule = (
-            "Fields read from the document must be confirmed by OCR and have confidence "
-            f">= {CONFIDENCE_THRESHOLD}; otherwise they go to staff review."
-        )
-        if ext.raw_notes and "llm_unavailable" in ext.raw_notes:
+    for cid, doc_id, ext in targets:
+        dt = ext.doc_type
+        deps = [f"doc:{dt.value}"]
+        if _is_outage(ext):
             results.append(make_result(
                 cid, Stage.extraction, IssueCode.LOW_CONFIDENCE,
                 "Document could not be read automatically", rule,
+                [Evidence(document_id=doc_id, document_type=dt)], deps))
+            continue
+        if dt == DocType.UNKNOWN:
+            results.append(make_result(
+                cid, Stage.extraction, IssueCode.LOW_CONFIDENCE,
+                "Document type could not be identified", rule,
                 [Evidence(document_id=doc_id, document_type=dt)], deps))
             continue
         low = [(n, f) for n, f in ext.fields.items()
@@ -114,20 +164,27 @@ def _required(country: str | None) -> list[DocType]:
 
 def intake_checks(submission: dict, extractions: dict[str, Extraction]) -> list[CheckResult]:
     results = []
+    outage_docs = any(e.doc_type == DocType.UNKNOWN and _is_outage(e) for e in extractions.values())
     for dt in _required(submission.get("country")):
         cid, deps = f"intake.required.{dt.value}", [f"doc:{dt.value}"]
         rule = f"A {dt.value} document is required for this vendor's country."
-        if best_doc(extractions, dt) is not None:
+        present = any(e.doc_type == dt for e in extractions.values())
+        if present:
             results.append(make_result(
                 cid, Stage.intake, None, f"{dt.value} provided", rule,
+                [Evidence(document_type=dt)], deps))
+        elif outage_docs:  # a document we could not read might be this one
+            results.append(make_result(
+                cid, Stage.intake, IssueCode.LOW_CONFIDENCE,
+                "Could not be read automatically \u2014 staff to verify", rule,
                 [Evidence(document_type=dt)], deps))
         else:
             results.append(make_result(
                 cid, Stage.intake, IssueCode.DOC_MISSING, f"{dt.value} not provided", rule,
                 [Evidence(document_type=dt)], deps,
-                vendor_text=f"Please upload a {_REQUEST_TEXT[dt]}."))
+                vendor_text=f"Please upload your {_REQUEST_TEXT[dt]}."))
     for doc_id, ext in extractions.items():
-        if ext.doc_type == DocType.UNKNOWN:
+        if ext.doc_type == DocType.UNKNOWN and not _is_outage(ext):
             results.append(make_result(
                 f"intake.unreadable.{doc_id}", Stage.intake, IssueCode.DOC_UNREADABLE,
                 "Document type could not be identified",
