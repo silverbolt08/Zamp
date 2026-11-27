@@ -39,11 +39,16 @@ def has_company_suffix(name: str | None) -> bool:
 
 def looks_like_person(account_holder: str | None, legal_name: str | None,
                       signatory: str | None) -> bool:
-    """True if the holder is the signatory, or a 2-4 word name with no company suffix
-    while the legal name has one."""
+    """True if the account looks held by an individual rather than the company.
+
+    A holder carrying a company suffix, or scoring >= PASS_AT against the legal name, is the
+    company. Otherwise it is a person if it matches the signatory, or if it is a 2-4 word
+    name without a suffix while the legal name has one.
+    """
     if not account_holder:
+        return False
+    if has_company_suffix(account_holder) or name_score(account_holder, legal_name) >= PASS_AT:
         return False
     if signatory and name_score(account_holder, signatory) >= PASS_AT:
         return True
-    return (has_company_suffix(legal_name) and not has_company_suffix(account_holder)
-            and 2 <= len(account_holder.split()) <= 4)
+    return has_company_suffix(legal_name) and 2 <= len(account_holder.split()) <= 4

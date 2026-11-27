@@ -326,15 +326,48 @@ def test_age_uses_document_date_when_issued_on_missing(truth):
     assert r.outcome is Outcome.ok and r.summary == "Skipped: document date unreadable"
 
 
-def test_age_boundary_is_90_days(truth):
+def _age(truth, document_date, confidence=0.95, issued_on=None):
     sub, exts, att = _hp(truth)
-    k = next(k for k, e in exts.items() if e.doc_type == DocType.ADDRESS_PROOF)
-    exts[k] = exts[k].model_copy(update={"issued_on": date(2026, 8, 29)})  # exactly 90 days
-    assert by_id(consistency_checks(sub, exts, TODAY, att))[
-        "consistency.address_proof_age"].outcome is Outcome.ok
-    exts[k] = exts[k].model_copy(update={"issued_on": date(2026, 8, 28)})  # 91 days
-    assert by_id(consistency_checks(sub, exts, TODAY, att))[
-        "consistency.address_proof_age"].issue_code is IssueCode.DOC_STALE
+    k = _set_field(exts, DocType.ADDRESS_PROOF, "document_date", document_date, confidence)
+    exts[k] = exts[k].model_copy(update={"issued_on": issued_on})
+    return by_id(consistency_checks(sub, exts, TODAY, att))["consistency.address_proof_age"]
+
+
+def test_age_boundary_is_90_days(truth):
+    assert _age(truth, "29/08/2026").outcome is Outcome.ok  # exactly 90 days
+    assert _age(truth, "28/08/2026").issue_code is IssueCode.DOC_STALE  # 91 days
+
+
+def test_age_ignores_issued_on(truth):
+    # issued_on is LLM-only: it must not decide the age, in either direction
+    r = _age(truth, "07/11/2026", 0.4, issued_on=date(2026, 1, 1))
+    assert r.outcome is Outcome.ok and r.summary == "Skipped: document date unreadable"
+    assert _age(truth, "07/11/2026", issued_on=date(2026, 1, 1)).outcome is Outcome.ok
+    assert _age(truth, "10/07/2026", issued_on=date(2026, 11, 20)).issue_code is (
+        IssueCode.DOC_STALE)
+
+
+@pytest.mark.parametrize("document_date,code", [
+    ("28/11/2026", None),                     # tomorrow: within the 1-day allowance
+    ("29/11/2026", IssueCode.LOW_CONFIDENCE),
+    ("01/01/2027", IssueCode.LOW_CONFIDENCE),
+])
+def test_future_document_date_goes_to_staff(document_date, code, truth):
+    r = _age(truth, document_date)
+    assert r.issue_code is code
+    if code:
+        assert r.outcome is Outcome.staff_review and r.vendor_text is None
+        assert r.summary == "Document date is in the future — staff to verify"
+
+
+def test_skip_summaries_distinguish_empty_from_low_confidence(truth):
+    sub, exts, att = _hp(truth)
+    _set_field(exts, DocType.PAN_CARD, "pan", "", 0.95)
+    r = by_id(consistency_checks(sub, exts, TODAY, att))["consistency.match.pan"]
+    assert r.outcome is Outcome.ok and r.summary == "Skipped: PAN empty on the PAN card"
+    _set_field(exts, DocType.PAN_CARD, "pan", "BSICS4822J", 0.5)
+    r = by_id(consistency_checks(sub, exts, TODAY, att))["consistency.match.pan"]
+    assert r.summary == "Skipped: PAN not confidently read from the PAN card"
 
 
 # -- registry lookup --------------------------------------------------------------------
@@ -359,6 +392,7 @@ def test_find_by_name_and_pincode():
                                                     "400001") == a
     assert registry_lookup.find_by_name_and_pincode("Betacorp", "400001") == b  # trade name
     assert registry_lookup.find_by_name_and_pincode("Alpha Foods", "110001") is None
+    assert registry_lookup.find_by_name_and_pincode("Alpha Foods Ltd", " 400 001") == a
     assert registry_lookup.find_by_name_and_pincode("Gamma Motors", "400001") is None
     assert norm_id(registry_lookup.find_by_gstin("27aaaca1111a1z1").gstin) == a.gstin
 

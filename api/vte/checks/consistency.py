@@ -16,6 +16,7 @@ from vte.llm.schemas import Extraction
 from vte.models import CheckResult, DocType, Evidence, IssueCode, Stage
 
 STALE_AFTER_DAYS = 90
+FUTURE_GRACE_DAYS = 1  # a date more than this many days after today goes to staff
 _NO_REGISTRY_NAME_SEVERITY = 0.4
 
 _DOC_LABEL = {
@@ -98,6 +99,16 @@ def _readable(ext: Extraction, field: str) -> str | None:
     return _str(f.value)
 
 
+def _skip_reason(ext: Extraction, field: str, label: str, doc_label: str) -> str | None:
+    """Why the document's `field` can't be compared, or None if it can."""
+    f = ext.fields.get(field)
+    if f is None or _str(f.value) is None:
+        return f"Skipped: {label} empty on the {doc_label}"
+    if f.confidence < CONFIDENCE_THRESHOLD:
+        return f"Skipped: {label} not confidently read from the {doc_label}"
+    return None
+
+
 def _pair_check(sub: dict, docs: _Latest, doc_type: DocType, field: str, form_field: str,
                 kind: str) -> CheckResult:
     cid = f"consistency.match.{field}"
@@ -114,11 +125,10 @@ def _pair_check(sub: dict, docs: _Latest, doc_type: DocType, field: str, form_fi
                            [form_ev], deps)
     doc_id, ext = found
     ev = [form_ev, _doc_ev(doc_id, ext, field)]
+    skip = _skip_reason(ext, field, label, doc_label)
+    if skip:
+        return make_result(cid, Stage.consistency, None, skip, rule, ev, deps)
     doc_value = _readable(ext, field)
-    if doc_value is None:
-        return make_result(cid, Stage.consistency, None,
-                           f"Skipped: {label} not confidently read from the {doc_label}",
-                           rule, ev, deps)
     if form_value is None:
         return make_result(cid, Stage.consistency, None, f"Skipped: {label} not entered",
                            rule, ev, deps)
@@ -156,11 +166,11 @@ def _address_check(sub: dict, docs: _Latest) -> CheckResult:
                            form_ev, deps)
     doc_id, ext = found
     ev = form_ev + [_doc_ev(doc_id, ext, "address"), _doc_ev(doc_id, ext, "pincode")]
+    skip = (_skip_reason(ext, "address", "address", "address proof")
+            or _skip_reason(ext, "pincode", "PIN/postal code", "address proof"))
+    if skip:
+        return make_result(cid, Stage.consistency, None, skip, rule, ev, deps)
     doc_addr, doc_pin = _readable(ext, "address"), _readable(ext, "pincode")
-    if doc_addr is None or doc_pin is None:
-        return make_result(cid, Stage.consistency, None,
-                           "Skipped: address not confidently read from the address proof",
-                           rule, ev, deps)
     if form_addr is None or form_pin is None:
         return make_result(cid, Stage.consistency, None, "Skipped: address not entered",
                            rule, ev, deps)
@@ -261,18 +271,24 @@ def _registry_checks(sub: dict) -> list[CheckResult]:
 
 def _age_check(docs: _Latest, today: date) -> CheckResult:
     cid, deps = "consistency.address_proof_age", [f"doc:{DocType.ADDRESS_PROOF.value}"]
-    rule = f"The address proof must be dated within the last {STALE_AFTER_DAYS} days."
+    rule = (f"The address proof must be dated within the last {STALE_AFTER_DAYS} days; a date "
+            f"more than {FUTURE_GRACE_DAYS} day after today goes to staff review.")
     found = docs.get(DocType.ADDRESS_PROOF)
     if found is None:
         return make_result(cid, Stage.consistency, None, "Skipped: no address proof", rule,
                            [Evidence(document_type=DocType.ADDRESS_PROOF)], deps)
     doc_id, ext = found
     ev = [_doc_ev(doc_id, ext, "document_date")]
-    issued = ext.issued_on or parse_doc_date(_readable(ext, "document_date"))
+    # Only the OCR-confirmed, confidently read printed date decides; issued_on is LLM-only.
+    issued = parse_doc_date(_readable(ext, "document_date"))
     if issued is None:
         return make_result(cid, Stage.consistency, None, "Skipped: document date unreadable",
                            rule, ev, deps)
     age = (today - issued).days
+    if age < -FUTURE_GRACE_DAYS:
+        return make_result(cid, Stage.consistency, IssueCode.LOW_CONFIDENCE,
+                           "Document date is in the future — staff to verify",
+                           rule, ev, deps)
     if age > STALE_AFTER_DAYS:
         return make_result(cid, Stage.consistency, IssueCode.DOC_STALE,
                            f"Address proof is {age} days old", rule, ev, deps,

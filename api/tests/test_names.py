@@ -1,3 +1,5 @@
+import pytest
+
 from vte.checks.names import (
     PASS_AT,
     REVIEW_AT,
@@ -49,3 +51,21 @@ def test_looks_like_person():
     # one-token or 5-token holders are not person-shaped
     assert not looks_like_person("Verma", "Verma Packaging Pvt Ltd", "Anil Kumar")
     assert not looks_like_person("A B C D E", "Verma Packaging Pvt Ltd", None)
+
+
+# Review fix: an account held in the company's own name is never "a person".
+@pytest.mark.parametrize("holder,legal,signatory", [
+    ("Rajesh Sharma Enterprises Pvt Ltd", "Rajesh Sharma Enterprises Pvt Ltd", "Rajesh Sharma"),
+    ("Ravi Kumar & Sons", "Ravi Kumar & Sons", "Ravi Kumar"),
+    ("Mehta Brothers", "Mehta Brothers Pvt Ltd", "Suresh Mehta"),
+    ("SAHYADRI SPICES", "Sahyadri Spices Private Limited", "Vikram Deshpande"),
+    ("Ravi Kumar", "Ravi Kumar & Co", "Ravi Kumar"),
+    ("Ravi Kumar", "Ravi Kumar & Co", None),
+])
+def test_company_named_holder_is_not_a_person(holder, legal, signatory):
+    assert not looks_like_person(holder, legal, signatory)
+
+
+def test_e2b_holder_still_a_person():
+    assert looks_like_person("Anil Kumar Verma", "Verma Packaging Pvt Ltd", "Anil Kumar Verma")
+    assert looks_like_person("Anil Kumar Verma", "Verma Packaging Pvt Ltd", None)

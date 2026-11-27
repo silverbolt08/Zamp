@@ -33,11 +33,11 @@ def find_by_gstin(gstin: str | None) -> RegistryRow | None:
 def find_by_name_and_pincode(name: str | None, pincode: str | None) -> RegistryRow | None:
     """Best row at this pincode whose legal or trade name scores >= PASS_AT against `name`.
     A tie at the best score is ambiguous and returns None."""
-    pin = (pincode or "").strip()
+    pin = norm_id(pincode or "")
     if not name or not pin:
         return None
     scored = [(max(name_score(name, r.legal_name), name_score(name, r.trade_name)), r)
-              for r in rows() if r.pincode.strip() == pin]
+              for r in rows() if norm_id(r.pincode) == pin]
     scored = [(s, r) for s, r in scored if s >= PASS_AT]
     if not scored:
         return None
