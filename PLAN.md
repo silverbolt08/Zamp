@@ -15,7 +15,7 @@
 - The LLM never decides. Decisions come only from `vte/decision.py` applying the four rules in spec §8.4.
 - Nothing auto-rejects on uncertainty: low confidence, registry not-found, integrity metadata, possible sanctions match and vendor notes are **staff-review**, never hard fail.
 - Reference values (registry data, other vendors' details) never reach the vendor: not in the portal API response, not in any vendor email. Staff views show them.
-- No runtime dependency on flaky externals: registry and OFAC are local files; email falls back to console; `DEMO_CACHE` replays LLM responses for the demo scenarios.
+- No runtime dependency on flaky externals: registry and the watchlist (UN Consolidated List + MHA UAPA) are local files; email falls back to console; `DEMO_CACHE` replays LLM responses for the demo scenarios.
 - Hard numbers: address proof stale after **90 days**; portal token **32 random bytes**, stored as SHA-256 hash, expires after **14 days**; upload limit **10 MB**, types **PDF, PNG, JPEG**; graph weights bank **1.0**, PAN **0.9**, GSTIN **0.9**, signatory **0.5**, phone **0.4**, address **0.3** (known registered-agent address **0.1**), email domain **0.2** (free-mail domains ignored).
 - Gemini calls: one at a time app-wide, timeout **60 s**, up to **4** retries with exponential back-off (2, 4, 8, 16 s) on rate-limit/5xx; model name from `GEMINI_MODEL`.
 - All config from environment variables (`.env`, never committed; `.env.example` committed). Uploaded documents stored in Postgres, never on local disk.
@@ -57,7 +57,7 @@ flowchart LR
   EV --> PG[(Postgres<br/>runs · docs · checks · events · checkpoints)]
   WF --> PG
   CK --> NEO[(Neo4j<br/>vendor graph)]
-  CK --> FILES[(Local data files<br/>GST registry · OFAC snapshot)]
+  CK --> FILES[(Local data files<br/>GST registry · UN + MHA watchlist)]
 ```
 
 Workflow (LangGraph nodes, in order):
@@ -85,8 +85,8 @@ api/
     graphdb/   client.py  writer.py  queries.py  weights.py
     workflow/  state.py  nodes.py  build.py  runner.py
     routes/    health.py  runs.py  demo.py  portal.py  dashboard.py  eval.py
-    data/      gst_registry.csv  ofac_sdn.csv  registered_agent_addresses.txt  free_mail_domains.txt  llm_cache/
-  synth/       ids.py  registry.py  ofac.py  vendors.py  documents.py  scenarios.py  build.py
+    data/      gst_registry.csv  watchlist/ (un_consolidated.xml, mha_uapa.csv, SOURCES.md)  registered_agent_addresses.txt  free_mail_domains.txt  llm_cache/
+  synth/       ids.py  registry.py  watchlist.py  vendors.py  documents.py  scenarios.py  build.py
   synth_out/   (generated; committed) scenarios/<id>/  eval/<id>/  seed_vendors.json  ground_truth.json  truth_index.json
   eval/        run.py  metrics.py
   scripts/     reset_demo.py  record_demo_cache.py
@@ -204,8 +204,8 @@ Generated into `api/synth_out/ground_truth.json` as `{id: {expected: <Decision.s
 | E4 | Printed GSTIN ≠ registry GSTIN for same trade name + address, editing metadata | REJECTED | REGISTRY_GSTIN_MISMATCH, EDIT_METADATA |
 | V07 | GSTIN cancelled in registry | REJECTED | GSTIN_CANCELLED |
 | V08 | GSTIN suspended | REJECTED | GSTIN_SUSPENDED |
-| V09 | Vendor name exact OFAC SDN match | REJECTED | SANCTIONS_HIT |
-| V10 | Signatory near-match to SDN (score 85–91) | PENDING_STAFF | SANCTIONS_POSSIBLE |
+| V09 | Vendor name exact match to a watchlist entity (UN or MHA UAPA) | REJECTED | SANCTIONS_HIT |
+| V10 | Signatory near-match to a watchlist individual (score 85–91) | PENDING_STAFF | SANCTIONS_POSSIBLE |
 | V11 | Address proof 140 days old | PENDING_VENDOR | DOC_STALE |
 | V12 | GSTIN checksum wrong (typo) in form | PENDING_VENDOR | FIELD_INVALID, FIELD_MISMATCH |
 | V13 | PAN not inside GSTIN | PENDING_VENDOR | FIELD_INVALID |
@@ -359,18 +359,23 @@ Validators are needed here because generated GSTINs must carry correct check dig
 - [ ] **Step 3:** Run → FAIL; implement; run → PASS.
 - [ ] **Step 4: Commit** `feat: identifier validators, id generators, mock GST registry`
 
-### Task 6: OFAC SDN snapshot
+### Task 6: Indian watchlist snapshot (UN Consolidated List + MHA UAPA)
+
+The owner replaced OFAC with Indian sources (2026-11-27). Download is approved.
 
 **Files:**
-- Create: `api/synth/ofac.py`, `api/vte/data/ofac_sdn.csv`, `api/vte/checks/sanctions.py` (loader only), `api/tests/test_ofac_loader.py`
+- Create: `api/synth/watchlist.py` (one-off fetch/transcribe helpers, run manually), `api/vte/data/watchlist/un_consolidated.xml`, `api/vte/data/watchlist/mha_uapa.csv`, `api/vte/data/watchlist/SOURCES.md`, `api/vte/checks/sanctions.py` (loader only), `api/tests/test_watchlist_loader.py`
 
 **Interfaces:**
-- Produces: `load_sdn(path=DATA/"ofac_sdn.csv") -> list[SdnEntry]` where `SdnEntry(uid: int, name: str, sdn_type: str, program: str)`; skips malformed rows.
+- Produces: `load_watchlist(dir=DATA/"watchlist") -> list[WatchEntry]` where `WatchEntry(source: Literal["UN","MHA_UAPA"], ref: str, name: str, kind: Literal["individual","entity"], aliases: list[str], program: str)`.
+  - UN: parse `INDIVIDUALS/INDIVIDUAL` and `ENTITIES/ENTITY` from the XML; name = joined `FIRST_NAME SECOND_NAME THIRD_NAME FOURTH_NAME` (individuals) or `FIRST_NAME` (entities); aliases from `INDIVIDUAL_ALIAS/ENTITY_ALIAS` `ALIAS_NAME`; ref = `REFERENCE_NUMBER`; program = `UN_LIST_TYPE`.
+  - MHA: `mha_uapa.csv` columns `ref,name,kind,aliases,schedule,source_url` (aliases `;`-separated; schedule `First` for organisations, `Fourth` for individuals); program = `"UAPA " + schedule + " Schedule"`.
+  - Skips entries with an empty name.
 
-- [ ] **Step 1: Ask the owner for OK** to download the public OFAC SDN list once (official file: `https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.CSV`; legacy `https://www.treasury.gov/ofac/downloads/sdn.csv`). State the size before downloading. On OK, save it to `api/vte/data/ofac_sdn.csv` with the download date in `DECISIONS.md`. Never fetched at runtime.
-- [ ] **Step 2: Failing test** `test_ofac_loader.py::test_loads_entities` — loader returns > 1000 entries; every entry has a non-empty name; a row with a missing name is skipped (use a 3-line temp CSV).
+- [ ] **Step 1: Fetch once.** UN: download `https://scsanctions.un.org/resources/xml/en/consolidated.xml` to `un_consolidated.xml`. MHA: transcribe the banned organisations list and the individual terrorists list from mha.gov.in (pages listing organisations under the First Schedule and individuals under the Fourth Schedule of UAPA) into `mha_uapa.csv`, one row per name with the page URL. `SOURCES.md` records each URL, the download date, and the entry counts. Record the source change in `DECISIONS.md`. Never fetched at runtime.
+- [ ] **Step 2: Failing tests** `test_watchlist_loader.py`: `test_loads_both_sources` — > 500 UN entries and > 30 MHA entries, every entry non-empty name, both `kind`s present; `test_parses_un_aliases` — a 1-individual temp XML with two aliases yields them; `test_skips_blank_names` — a temp MHA CSV with one blank-name row skips it.
 - [ ] **Step 3:** Implement; run → PASS.
-- [ ] **Step 4: Commit** `data: bundle OFAC SDN snapshot`
+- [ ] **Step 4: Commit** `data: bundle UN consolidated list and MHA UAPA watchlist`
 
 ### Task 7: Vendor specs and document generator
 
@@ -742,11 +747,11 @@ Validators are needed here because generated GSTINs must carry correct check dig
 - Modify: `api/vte/checks/sanctions.py`, `api/vte/workflow/build.py` (sanctions node after integrity); Create: `api/tests/test_sanctions.py`
 
 **Interfaces:**
-- Produces: `class SanctionsIndex` built once from `load_sdn()` (normalised names, blocked by first-token for speed); `screen(name) -> list[Match(entry, score)]` using `rapidfuzz.fuzz.token_sort_ratio` on normalised names; `sanctions_checks(submission) -> list[CheckResult]` for `sanctions.vendor` (legal name) and `sanctions.signatory`: best score ≥ **92** → `SANCTIONS_HIT` (hard_fail); **85–91** → `SANCTIONS_POSSIBLE` (staff_review); else ok. Evidence `reference_value` = SDN name + uid + program (staff only).
+- Produces: `class SanctionsIndex` built once from `load_watchlist()` (names and aliases both indexed) (normalised names, blocked by first-token for speed); `screen(name) -> list[Match(entry, score)]` using `rapidfuzz.fuzz.token_sort_ratio` on normalised names; `sanctions_checks(submission) -> list[CheckResult]` for `sanctions.vendor` (legal name) and `sanctions.signatory`: best score ≥ **92** → `SANCTIONS_HIT` (hard_fail); **85–91** → `SANCTIONS_POSSIBLE` (staff_review); else ok. Evidence `reference_value` = watchlist name + source (UN / MHA UAPA) + ref + program (staff only).
 
 - [ ] **Step 1: Failing tests:** V09 → `SANCTIONS_HIT`; V10 → `SANCTIONS_POSSIBLE`; HP, E2A → ok; screening 1 name against the full list takes < 200 ms.
 - [ ] **Step 2:** Run → FAIL; implement; run → PASS.
-- [ ] **Step 3: Commit** `feat: OFAC sanctions screening`
+- [ ] **Step 3: Commit** `feat: UN + MHA UAPA watchlist screening`
 - [ ] **Phase 6 gate:** demo E4 (staff view vs vendor message side by side), update Progress, stop.
 
 ---

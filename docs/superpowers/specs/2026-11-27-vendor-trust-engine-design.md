@@ -106,7 +106,7 @@ Each stage appears in the live view with pending → running → pass/warn/fail,
 3. **Format validation (fixed rules).** GSTIN checksum, PAN structure, PAN-inside-GSTIN match, IFSC format, Indian phone and pincode. One non-Indian path: **EU VAT format + IBAN check digits** for a vendor claiming an EU country — covers "tax ID format wrong for the country they claim to be in."
 4. **Consistency (rules + fuzzy matching).** Form vs documents; account-holder vs legal name (normalise: strip Pvt/Ltd/Private/Limited, punctuation, case; token-set ratio); bank account in an individual's name for a company vendor → PENDING with a specific request; mock GST registry lookup (status Active/Cancelled/Suspended, legal name, address); document age (address proof > 90 days → PENDING).
 5. **Document integrity.** Editing-software metadata, PDF modified after creation → **staff review signals only, never reject on their own**. GSTIN printed on the certificate differing from the registry record for the same trade name and address → **hard reject**.
-6. **Sanctions screening.** Fuzzy match vendor and signatory names against a local OFAC SDN snapshot bundled in the repo. Fetching the snapshot is a one-time download during Phase 1, done only with the owner's OK; it is never fetched at runtime.
+6. **Sanctions / watchlist screening (owner: Indian sources).** Fuzzy match vendor and signatory names against a local watchlist built from (a) the **UN Security Council Consolidated List** (official XML from un.org; enforced in India under UAPA s.51A) and (b) **MHA's UAPA lists** — banned organisations (First Schedule) and designated individual terrorists (Fourth Schedule), transcribed from mha.gov.in with source URLs. Bundled in the repo; downloaded once in Phase 1 (owner approved); never fetched at runtime. This replaces the US OFAC list from the master prompt.
 7. **Graph check.** See §8.5.
 8. **Decision engine.** See §8.4.
 9. **Communication.** LLM writes the vendor-facing wording around fixed facts (issue codes come from rules), plus a staff summary; sends; pauses. See §8.6.
@@ -161,7 +161,7 @@ A **risk score (0–100)** with an itemised breakdown (each contributing check a
 
 Exactly as in the master prompt: **HP** (clean → APPROVED), **E1** fraud ring (passes everything, bank account shared with a REJECTED vendor → REJECTED with graph path), **E2** name mismatch ((a) legal-suffix variation passes; (b) account in director's own name → PENDING with specific request), **E3** missing address proof → PENDING → vendor uploads via portal → APPROVED in the same run, **E4** edited GST certificate (GSTIN differs from registry + editing metadata → REJECTED; staff see why; vendor message reveals nothing).
 
-Synthetic data: mock GST registry, OFAC snapshot, document generator (PDF/PNG, varied layouts, a few rotated/blurred/edited), pre-seeded graph vendors including rejected ones, ~25 evaluation vendors with a ground-truth file (expected outcome + issue codes). The 5 demo scenarios are part of the 25. A **`reset-demo`** command restores the known starting state (Postgres, Neo4j, generated files).
+Synthetic data: mock GST registry, UN + MHA UAPA watchlist snapshot, document generator (PDF/PNG, varied layouts, a few rotated/blurred/edited), pre-seeded graph vendors including rejected ones, ~25 evaluation vendors with a ground-truth file (expected outcome + issue codes). The 5 demo scenarios are part of the 25. A **`reset-demo`** command restores the known starting state (Postgres, Neo4j, generated files).
 
 ### 8.8 Evaluation (signature capability 3)
 
