@@ -1,0 +1,182 @@
+"""Postgres repository. Every function takes an open AsyncConnection; callers own transactions."""
+
+import hashlib
+from uuid import UUID, uuid4
+
+from psycopg import AsyncConnection
+from psycopg.rows import class_row, dict_row
+from psycopg.types.json import Jsonb
+
+from vte.models import (
+    CheckResult,
+    Decision,
+    DocumentMeta,
+    DocumentRow,
+    RunDetail,
+    RunSummary,
+)
+
+_DOC_COLS = "id, run_id, filename, mime, size_bytes, sha256, content, doc_type, source, attempt"
+_COMPANY = "COALESCE(submission->>'company_name', submission->>'legal_name')"
+
+
+async def create_run(
+    conn: AsyncConnection,
+    dataset: str,
+    scenario_id: str | None,
+    submission: dict,
+    vendor_key: str | None = None,
+) -> UUID:
+    run_id = uuid4()
+    key = vendor_key or submission.get("vendor_key") or scenario_id or str(run_id)
+    await conn.execute(
+        "INSERT INTO runs (id, dataset, scenario_id, vendor_key, status, submission) "
+        "VALUES (%s, %s, %s, %s, 'QUEUED', %s)",
+        (run_id, dataset, scenario_id, key, Jsonb(submission)),
+    )
+    return run_id
+
+
+async def add_document(
+    conn: AsyncConnection,
+    run_id: UUID,
+    filename: str,
+    mime: str,
+    content: bytes,
+    source: str,
+    attempt: int,
+    doc_type: str | None = None,
+) -> UUID:
+    doc_id = uuid4()
+    await conn.execute(
+        "INSERT INTO documents (id, run_id, filename, mime, size_bytes, sha256, content, "
+        "doc_type, source, attempt) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+        (doc_id, run_id, filename, mime, len(content), hashlib.sha256(content).hexdigest(),
+         content, doc_type, source, attempt),
+    )  # fmt: skip
+    return doc_id
+
+
+async def get_documents(conn: AsyncConnection, run_id: UUID) -> list[DocumentRow]:
+    async with conn.cursor(row_factory=class_row(DocumentRow)) as cur:
+        await cur.execute(
+            f"SELECT {_DOC_COLS} FROM documents WHERE run_id = %s ORDER BY created_at, id",
+            (run_id,),
+        )
+        return await cur.fetchall()
+
+
+async def get_document(conn: AsyncConnection, run_id: UUID, doc_id: UUID) -> DocumentRow | None:
+    async with conn.cursor(row_factory=class_row(DocumentRow)) as cur:
+        await cur.execute(
+            f"SELECT {_DOC_COLS} FROM documents WHERE run_id = %s AND id = %s", (run_id, doc_id)
+        )
+        return await cur.fetchone()
+
+
+async def save_extraction(
+    conn: AsyncConnection, run_id: UUID, document_id: UUID, attempt: int, result: dict
+) -> None:
+    await conn.execute(
+        "INSERT INTO extractions (run_id, document_id, attempt, result) VALUES (%s, %s, %s, %s)",
+        (run_id, document_id, attempt, Jsonb(result)),
+    )
+
+
+async def save_check(conn: AsyncConnection, run_id: UUID, result: CheckResult) -> None:
+    await conn.execute(
+        "INSERT INTO check_results (run_id, check_id, attempt, result) VALUES (%s, %s, %s, %s)",
+        (run_id, result.check_id, result.attempt, Jsonb(result.model_dump(mode="json"))),
+    )
+
+
+async def current_checks(conn: AsyncConnection, run_id: UUID) -> dict[str, CheckResult]:
+    """Latest attempt per check_id (ties broken by insertion order)."""
+    async with conn.cursor(row_factory=dict_row) as cur:
+        await cur.execute(
+            "SELECT DISTINCT ON (check_id) check_id, result FROM check_results "
+            "WHERE run_id = %s ORDER BY check_id, attempt DESC, id DESC",
+            (run_id,),
+        )
+        return {
+            r["check_id"]: CheckResult.model_validate(r["result"]) for r in await cur.fetchall()
+        }
+
+
+async def set_status(
+    conn: AsyncConnection,
+    run_id: UUID,
+    status: str,
+    *,
+    pending: bool = False,
+    decided: bool = False,
+) -> None:
+    status = getattr(status, "value", status)
+    await conn.execute(
+        "UPDATE runs SET status = %s, updated_at = now(), "
+        "pending_since = CASE WHEN %s THEN now() ELSE NULL END, "
+        "decided_at = CASE WHEN %s THEN now() ELSE decided_at END WHERE id = %s",
+        (status, pending, decided, run_id),
+    )
+
+
+async def save_decision(conn: AsyncConnection, run_id: UUID, decision: Decision) -> None:
+    await conn.execute(
+        "UPDATE runs SET rule_decision = %s, risk_score = %s, updated_at = now() WHERE id = %s",
+        (Jsonb(decision.model_dump(mode="json")), decision.risk_score, run_id),
+    )
+
+
+async def save_human_decision(conn: AsyncConnection, run_id: UUID, payload: dict) -> None:
+    await conn.execute(
+        "UPDATE runs SET human_decision = %s, updated_at = now() WHERE id = %s",
+        (Jsonb(payload), run_id),
+    )
+
+
+async def get_run_detail(conn: AsyncConnection, run_id: UUID) -> RunDetail:
+    async with conn.cursor(row_factory=dict_row) as cur:
+        await cur.execute(
+            "SELECT id, dataset, scenario_id, status, submission, rule_decision, human_decision, "
+            "risk_score, created_at, updated_at, pending_since, decided_at FROM runs WHERE id = %s",
+            (run_id,),
+        )
+        row = await cur.fetchone()
+        if row is None:
+            raise LookupError(f"run {run_id} not found")
+        await cur.execute(
+            "SELECT id, filename, mime, size_bytes, doc_type, source, attempt FROM documents "
+            "WHERE run_id = %s ORDER BY created_at, id",
+            (run_id,),
+        )
+        docs = [DocumentMeta(**d) for d in await cur.fetchall()]
+    rule_decision = row.pop("rule_decision")
+    return RunDetail(
+        **row,
+        checks=await current_checks(conn, run_id),
+        decision=Decision.model_validate(rule_decision) if rule_decision else None,
+        documents=docs,
+    )
+
+
+async def list_runs(
+    conn: AsyncConnection, status: str | None = None, q: str | None = None
+) -> list[RunSummary]:
+    sql = (
+        f"SELECT id, dataset, scenario_id, {_COMPANY} AS company_name, "
+        "status, risk_score, created_at, pending_since, decided_at FROM runs"
+    )
+    where, params = [], []
+    if status:
+        where.append("status = %s")
+        params.append(getattr(status, "value", status))
+    if q:
+        where.append(f"COALESCE({_COMPANY}, '') ILIKE %s ESCAPE '\\'")
+        escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        params.append(f"%{escaped}%")
+    if where:
+        sql += " WHERE " + " AND ".join(where)
+    sql += " ORDER BY created_at DESC, id"
+    async with conn.cursor(row_factory=class_row(RunSummary)) as cur:
+        await cur.execute(sql, params)
+        return await cur.fetchall()
