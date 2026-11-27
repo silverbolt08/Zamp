@@ -227,7 +227,7 @@ Generated into `api/synth_out/ground_truth.json` as `{id: {expected: <Decision.s
 | Phase | Status |
 |---|---|
 | 0 Scaffold | done (Tasks 1–4), awaiting owner go-ahead |
-| 1 Synthetic data | not started |
+| 1 Synthetic data | done (Tasks 5–8), awaiting owner go-ahead |
 | 2 Happy path backend | not started |
 | 3 Live run view + run detail UI | not started |
 | 4 Vendor relationship graph | not started |
