@@ -17,7 +17,7 @@ from PIL import Image
 from pypdf import PdfReader
 from rapidfuzz import fuzz, process
 
-from synth.build import build, normalise, registry_rows
+from synth.build import build, registry_rows
 from synth.documents import truth_for
 from synth.scenarios import (
     BUILD_DATE,
@@ -41,6 +41,7 @@ from vte.checks.formats import (
     norm_id,
     pan_from_gstin,
 )
+from vte.checks.names import normalise_company as normalise
 from vte.checks.sanctions import load_watchlist
 from vte.models import DocType
 

@@ -10,7 +10,6 @@ Outputs under `synth_out/`: `scenarios/<ID>/` (demo scenarios, plus `E3/reply/`)
 """
 import hashlib
 import json
-import re
 import shutil
 from pathlib import Path
 from types import SimpleNamespace
@@ -29,20 +28,12 @@ from synth.scenarios import (
     SEED_VENDORS,
 )
 from synth.vendors import DocSpec, VendorSpec
+from vte.checks.names import normalise_company
 from vte.models import DocType
 
 API_DIR = Path(__file__).resolve().parent.parent
 OUT_DIR = API_DIR / "synth_out"
 DATA_DIR = API_DIR / "vte" / "data"
-
-# Same normalisation as Task 13's normalise_company (graph address values use it too).
-_DROP = {"PVT", "PRIVATE", "LTD", "LIMITED", "LLP", "CO", "COMPANY", "INC", "MS", "M/S", "THE"}
-
-
-def normalise(text: str) -> str:
-    """Upper-case, & -> AND, punctuation -> space, drop company-form tokens, collapse spaces."""
-    s = re.sub(r"[^\w\s]", " ", (text or "").upper().replace("&", " AND "))
-    return " ".join(t for t in s.split() if t not in _DROP)
 
 
 def registry_rows() -> list[RegistryRow]:
@@ -121,7 +112,7 @@ def build(out_dir: Path = OUT_DIR, data_dir: Path = DATA_DIR) -> None:
     write_registry_csv(registry_rows(), data_dir / "gst_registry.csv")
     address, pincode = REGISTERED_AGENT_ADDRESS
     (data_dir / "registered_agent_addresses.txt").write_text(
-        f"{normalise(address)}|{pincode}\n", encoding="utf-8", newline="\n")
+        f"{normalise_company(address)}|{pincode}\n", encoding="utf-8", newline="\n")
     (data_dir / "free_mail_domains.txt").write_text(
         "\n".join(FREE_MAIL_DOMAINS) + "\n", encoding="utf-8", newline="\n")
 
