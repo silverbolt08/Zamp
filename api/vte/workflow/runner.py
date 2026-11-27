@@ -21,6 +21,9 @@ _graph: CompiledStateGraph | None = None
 _FINISHED = {RunStatus.APPROVED, RunStatus.REJECTED, RunStatus.ERROR,
              # TODO(Task 23): paused runs (PENDING_*) will not emit run_finished; they resume.
              RunStatus.PENDING_VENDOR, RunStatus.PENDING_STAFF}
+# Statuses only the decision node sets; a later failure must not turn them into ERROR.
+_DECIDED = {s.value for s in (RunStatus.APPROVED, RunStatus.REJECTED,
+                              RunStatus.PENDING_VENDOR, RunStatus.PENDING_STAFF)}
 
 
 def configure(graph: CompiledStateGraph | None) -> None:
@@ -79,14 +82,21 @@ async def _execute(key: str, as_of: str) -> None:
         raise
     except Exception as exc:
         log.exception("run %s failed", key)
-        await _mark_error(run_id, key, exc)
+        await _record_failure(run_id, key, exc)
 
 
-async def _mark_error(run_id: UUID, key: str, exc: Exception) -> None:
+async def _record_failure(run_id: UUID, key: str, exc: Exception) -> None:
     try:
+        status = await _status(run_id)
+        if status in _DECIDED:
+            # The decision already committed: never overwrite it with ERROR.
+            log.error("run %s failed after its decision (%s); status kept", key, status)
+            await bus.emit(key, "run_finished", payload={"status": status})
+            return
         async with get_pool().connection() as conn:
             await repo.set_status(conn, run_id, RunStatus.ERROR)
-        await bus.emit(key, "error", payload={"message": str(exc) or type(exc).__name__})
+        stage = getattr(exc, "stage", None)
+        await bus.emit(key, "error", stage, {"message": str(exc) or type(exc).__name__})
         await bus.emit(key, "run_finished", payload={"status": RunStatus.ERROR.value})
     except Exception:
         log.exception("could not record failure of run %s", key)

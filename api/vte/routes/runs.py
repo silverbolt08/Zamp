@@ -1,7 +1,6 @@
 """Run submission and staff-facing run read APIs."""
 import json
 import re
-from dataclasses import dataclass
 from typing import Annotated
 from urllib.parse import quote
 from uuid import UUID
@@ -12,37 +11,10 @@ from psycopg_pool import AsyncConnectionPool
 from vte.db import repo
 from vte.identity import vendor_key
 from vte.models import RunDetail, RunStatus, RunSummary
+from vte.routes.uploads import UPLOAD_ROUTE_LIMITS, Upload, read_uploads
 from vte.workflow import runner
 
 router = APIRouter()
-
-MAX_FILE_BYTES = 10 * 1024 * 1024
-_MAGIC = [
-    (b"%PDF-", "application/pdf"),
-    (b"\x89PNG\r\n\x1a\n", "image/png"),
-    (b"\xff\xd8\xff", "image/jpeg"),
-]
-
-
-@dataclass
-class Upload:
-    filename: str
-    mime: str
-    content: bytes
-
-
-def sniff_mime(content: bytes) -> str | None:
-    """Mime from magic bytes; None if not a PDF, PNG or JPEG. The client's type is ignored."""
-    return next((mime for magic, mime in _MAGIC if content.startswith(magic)), None)
-
-
-def validate_upload(filename: str, content: bytes) -> Upload:
-    if len(content) > MAX_FILE_BYTES:
-        raise HTTPException(422, f"File '{filename}' is larger than 10 MB.")
-    mime = sniff_mime(content)
-    if mime is None:
-        raise HTTPException(422, f"File '{filename}' is not a PDF, PNG or JPEG.")
-    return Upload(filename, mime, content)
 
 
 def pool_or_503(request: Request) -> AsyncConnectionPool:
@@ -70,11 +42,7 @@ async def create_and_start(
     return run_id
 
 
-async def _read_capped(file: UploadFile) -> bytes:
-    return await file.read(MAX_FILE_BYTES + 1)  # one byte over is enough to reject
-
-
-@router.post("/runs", status_code=202)
+@router.post("/runs", status_code=202, **UPLOAD_ROUTE_LIMITS)
 async def submit_run(
     request: Request,
     submission: Annotated[str, Form()],
@@ -88,7 +56,7 @@ async def submit_run(
     if not isinstance(sub, dict):
         raise HTTPException(422, "Field 'submission' must be a JSON object.")
     sub.pop("documents", None)
-    uploads = [validate_upload(f.filename or "upload", await _read_capped(f)) for f in files]
+    uploads = await read_uploads(files)
     run_id = await create_and_start(pool, sub, uploads)
     return {"run_id": str(run_id)}
 

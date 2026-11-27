@@ -5,7 +5,8 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
 
-from vte.routes.runs import create_and_start, pool_or_503, validate_upload
+from vte.routes.runs import create_and_start, pool_or_503
+from vte.routes.uploads import validate_upload
 
 router = APIRouter()
 

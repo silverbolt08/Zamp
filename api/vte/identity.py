@@ -3,8 +3,14 @@ from vte.checks.formats import norm_id
 from vte.checks.names import normalise_company
 
 
-def vendor_key(submission: dict) -> str:
-    tax_id = submission.get("gstin") or submission.get("vat_number") or ""
-    name = submission.get("legal_name") or ""
-    return f"{norm_id(tax_id if isinstance(tax_id, str) else '')}|" \
-           f"{normalise_company(name if isinstance(name, str) else '')}"
+def _text(value: object) -> str:
+    return value if isinstance(value, str) else ""
+
+
+def vendor_key(submission: dict) -> str | None:
+    """`<tax id>|<normalised legal name>`; None when both parts are empty."""
+    tax_id = norm_id(_text(submission.get("gstin") or submission.get("vat_number")))
+    name = normalise_company(_text(submission.get("legal_name")))
+    if not tax_id and not name:
+        return None
+    return f"{tax_id}|{name}"

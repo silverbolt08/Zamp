@@ -1,5 +1,6 @@
 """Stage nodes: each emits stage_started, computes its checks, saves + emits each one, then
 emits stage_finished. Check results, extractions and documents live in Postgres, not state."""
+import logging
 import time
 from collections.abc import Awaitable, Callable, Iterable
 from datetime import date
@@ -14,8 +15,10 @@ from vte.decision import decide
 from vte.events import bus
 from vte.llm import get_provider
 from vte.llm.schemas import Extraction
-from vte.models import CheckResult, Outcome, RunStatus, Stage
+from vte.models import CheckResult, Outcome, Stage
 from vte.workflow.state import RunState
+
+log = logging.getLogger(__name__)
 
 NodeFn = Callable[[RunState], Awaitable[dict]]
 
@@ -55,26 +58,54 @@ def _ms_since(t0: float) -> int:
     return round((time.monotonic() - t0) * 1000)
 
 
-async def _run_stage(
-    state: RunState, stage: Stage, compute: Callable[[], Awaitable[list[CheckResult]]]
-) -> list[CheckResult]:
+class StageFailed(Exception):
+    """A stage raised; carries the stage so the runner can attribute the error event."""
+
+    def __init__(self, stage: Stage, cause: Exception):
+        super().__init__(str(cause) or type(cause).__name__)
+        self.stage = stage
+
+
+async def _staged(
+    state: RunState, stage: Stage, body: Callable[[], Awaitable[tuple[str, str]]]
+) -> None:
+    """stage_started, body() -> (status, summary), stage_finished. If body raises, the stage
+    still finishes (status fail, "Stage failed") and StageFailed propagates."""
     run_id = state["run_id"]
     await bus.emit(run_id, "stage_started", stage)
     t0 = time.monotonic()
-    results = await compute()
-    changed = state.get("changed")
-    fresh = [r.model_copy(update={"attempt": state["attempt"]})
-             for r in results if should_run(r.depends_on, changed)]
-    async with get_pool().connection() as conn, conn.transaction():
-        for r in fresh:
-            await repo.save_check(conn, UUID(run_id), r)
-    for r in fresh:  # the stream is staff-facing: full payload, reference values included
-        await bus.emit(run_id, "check_result", stage, r.model_dump(mode="json"))
-    # Unchanged checks keep their latest result, which equals a fresh computation.
-    status, summary = stage_outcome(results)
+    try:
+        status, summary = await body()
+    except Exception as exc:
+        try:
+            await bus.emit(run_id, "stage_finished", stage, {
+                "status": "fail", "duration_ms": _ms_since(t0), "summary": "Stage failed"})
+        except Exception:
+            log.exception("could not emit stage_finished for failed stage %s", stage.value)
+        raise StageFailed(stage, exc) from exc
     await bus.emit(run_id, "stage_finished", stage,
                    {"status": status, "duration_ms": _ms_since(t0), "summary": summary})
-    return fresh
+
+
+async def _run_stage(
+    state: RunState, stage: Stage, compute: Callable[[], Awaitable[list[CheckResult]]]
+) -> None:
+    run_id = state["run_id"]
+
+    async def body() -> tuple[str, str]:
+        results = await compute()
+        changed = state.get("changed")
+        fresh = [r.model_copy(update={"attempt": state["attempt"]})
+                 for r in results if should_run(r.depends_on, changed)]
+        async with get_pool().connection() as conn, conn.transaction():
+            for r in fresh:
+                await repo.save_check(conn, UUID(run_id), r)
+        for r in fresh:  # the stream is staff-facing: full payload, reference values included
+            await bus.emit(run_id, "check_result", stage, r.model_dump(mode="json"))
+        # Unchanged checks keep their latest result, which equals a fresh computation.
+        return stage_outcome(results)
+
+    await _staged(state, stage, body)
 
 
 async def _load_extractions(run_id: UUID) -> tuple[dict[str, Extraction], dict[str, int]]:
@@ -151,21 +182,21 @@ def _decision_summary(status: str, n_reasons: int) -> str:
 async def decision_node(state: RunState) -> dict:
     """The only node that sets a terminal or pending run status."""
     run_id = UUID(state["run_id"])
-    await bus.emit(state["run_id"], "stage_started", Stage.decision)
-    t0 = time.monotonic()
-    async with get_pool().connection() as conn:
-        checks = await repo.current_checks(conn, run_id)
-    decision = decide(checks)
-    pending = decision.status in (RunStatus.PENDING_VENDOR, RunStatus.PENDING_STAFF)
-    async with get_pool().connection() as conn, conn.transaction():
-        await repo.save_decision(conn, run_id, decision)
-        await repo.set_status(conn, run_id, decision.status, pending=pending,
-                              decided=not pending)
-    payload = decision.model_dump(mode="json")
-    await bus.emit(state["run_id"], "decision", Stage.decision, payload)
-    await bus.emit(state["run_id"], "stage_finished", Stage.decision, {
-        "status": _DECISION_STAGE_STATUS[decision.status],
-        "duration_ms": _ms_since(t0),
-        "summary": _decision_summary(decision.status, len(decision.reasons)),
-    })
-    return {"decision": payload}
+    out: dict = {}
+
+    async def body() -> tuple[str, str]:
+        async with get_pool().connection() as conn:
+            checks = await repo.current_checks(conn, run_id)
+        decision = decide(checks)
+        pending = decision.status in ("PENDING_VENDOR", "PENDING_STAFF")
+        async with get_pool().connection() as conn, conn.transaction():
+            await repo.save_decision(conn, run_id, decision)
+            await repo.set_status(conn, run_id, decision.status, pending=pending,
+                                  decided=not pending)
+        out["decision"] = decision.model_dump(mode="json")
+        await bus.emit(state["run_id"], "decision", Stage.decision, out["decision"])
+        return (_DECISION_STAGE_STATUS[decision.status],
+                _decision_summary(decision.status, len(decision.reasons)))
+
+    await _staged(state, Stage.decision, body)
+    return out

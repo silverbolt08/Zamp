@@ -7,6 +7,8 @@ import pytest
 
 from vte.identity import vendor_key
 from vte.main import create_app
+from vte.routes import runs
+from vte.routes.uploads import MAX_FILES, MAX_REQUEST_BYTES
 from vte.workflow import nodes, runner
 from vte.workflow.nodes import should_run, stage_outcome
 
@@ -67,7 +69,9 @@ def test_vendor_key_normalises_tax_id_and_company_name():
     assert a == b == "27BSICS4822J1Z1|SAHYADRI SPICES"
     assert vendor_key({"vat_number": "DE 123456789", "legal_name": "Acme GmbH"}).startswith(
         "DE123456789|")
-    assert vendor_key({}) == "|"
+    assert vendor_key({"legal_name": "Acme Pvt Ltd"}) == "|ACME"
+    assert vendor_key({}) is None
+    assert vendor_key({"gstin": " ", "legal_name": "Pvt Ltd"}) is None  # both parts empty
 
 
 # -- end to end ----------------------------------------------------------------------------
@@ -197,6 +201,63 @@ async def test_stage_exception_marks_run_error(api, pg, monkeypatch):
 
     assert (await api.get(f"/api/runs/{run_id}")).json()["status"] == "ERROR"
     events = await _events(pg, run_id)
-    assert ("error", None, {"message": "format exploded"}) in events
+    assert ("error", "format", {"message": "format exploded"}) in events
     assert events[-1] == ("run_finished", None, {"status": "ERROR"})
     assert not any(t == "decision" for t, _, _ in events)
+    finished = [(s, p) for t, s, p in events if t == "stage_finished"]
+    assert [s for s, _ in finished] == ["intake", "extraction", "format"]
+    payload = finished[-1][1]
+    assert payload["status"] == "fail" and payload["summary"] == "Stage failed"
+    assert isinstance(payload["duration_ms"], int)
+
+
+async def test_failure_after_decision_keeps_decided_status(api, pg, monkeypatch):
+    def boom(status, n):
+        raise RuntimeError("summary exploded")
+
+    monkeypatch.setattr(nodes, "_decision_summary", boom)  # runs after the decision commits
+    run_id = (await api.post("/api/demo/scenarios/HP/run", params={"as_of": AS_OF})).json()[
+        "run_id"]
+    await runner.wait_idle(run_id)
+
+    assert (await api.get(f"/api/runs/{run_id}")).json()["status"] == "APPROVED"
+    events = await _events(pg, run_id)
+    assert not any(t == "error" for t, _, _ in events)
+    assert events[-1] == ("run_finished", None, {"status": "APPROVED"})
+
+
+async def test_oversize_content_length_is_413_before_the_handler(api, pg, monkeypatch):
+    called = []
+    monkeypatch.setattr(runs, "pool_or_503", lambda request: called.append(1))
+    body = b'--b\r\nContent-Disposition: form-data; name="submission"\r\n\r\n{}\r\n--b--\r\n'
+    resp = await api.post("/api/runs", content=body, headers={
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Content-Length": str(MAX_REQUEST_BYTES + 1)})
+    assert resp.status_code == 413
+    assert called == [] and await _run_count(pg) == 0
+
+
+async def test_streamed_body_over_the_cap_is_413(api, pg, monkeypatch):
+    called = []
+    monkeypatch.setattr(runs, "pool_or_503", lambda request: called.append(1))
+    chunk = bytes(1024 * 1024)
+
+    async def chunks():  # no Content-Length: sent chunked, counted as it streams
+        yield (b'--b\r\nContent-Disposition: form-data; name="files"; filename="a.pdf"\r\n'
+               b"Content-Type: application/pdf\r\n\r\n%PDF-")
+        for _ in range(MAX_REQUEST_BYTES // len(chunk) + 2):
+            yield chunk
+
+    resp = await api.post("/api/runs", content=chunks(),
+                          headers={"Content-Type": "multipart/form-data; boundary=b"})
+    assert resp.status_code == 413
+    assert called == [] and await _run_count(pg) == 0
+
+
+async def test_more_than_ten_files_is_422(api, pg):
+    png = (HP / "pan_scan.png").read_bytes()
+    files = [("files", (f"p{i}.png", png, "image/png")) for i in range(MAX_FILES + 1)]
+    resp = await api.post("/api/runs", data={"submission": "{}"}, files=files)
+    assert resp.status_code == 422
+    assert f"at most {MAX_FILES}" in resp.json()["detail"]
+    assert await _run_count(pg) == 0
