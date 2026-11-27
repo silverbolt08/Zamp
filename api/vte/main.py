@@ -8,7 +8,9 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 from vte.db.pool import apply_schema, close_pool, get_pool, make_checkpointer_pool
 from vte.graphdb.client import close_driver, ensure_constraints, get_driver
-from vte.routes import health
+from vte.routes import demo, health, runs
+from vte.workflow import runner
+from vte.workflow.build import build_graph
 
 log = logging.getLogger(__name__)
 
@@ -46,6 +48,7 @@ async def lifespan(app: FastAPI):
         saver = AsyncPostgresSaver(cp_pool)
         await saver.setup()
         app.state.pool, app.state.checkpointer_pool, app.state.checkpointer = pool, cp_pool, saver
+        runner.configure(build_graph(saver))
     except Exception:
         log.exception("Postgres unavailable at startup; continuing (health will report down)")
         await _safely("close pool", pool.close())
@@ -62,6 +65,7 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
+        await _safely("stop runs", runner.shutdown())
         if app.state.checkpointer_pool is not None:
             await _safely("close checkpointer pool", app.state.checkpointer_pool.close())
         await _safely("close pool", close_pool())
@@ -71,6 +75,8 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     app = FastAPI(title="Vendor Trust Engine", lifespan=lifespan)
     app.include_router(health.router, prefix="/api")
+    app.include_router(runs.router, prefix="/api")
+    app.include_router(demo.router, prefix="/api")
     return app
 
 

@@ -1,0 +1,171 @@
+"""Stage nodes: each emits stage_started, computes its checks, saves + emits each one, then
+emits stage_finished. Check results, extractions and documents live in Postgres, not state."""
+import time
+from collections.abc import Awaitable, Callable, Iterable
+from datetime import date
+from uuid import UUID
+
+from vte.checks.consistency import consistency_checks
+from vte.checks.format_checks import format_checks
+from vte.checks.intake import extract_document, extraction_checks, intake_checks
+from vte.db import repo
+from vte.db.pool import get_pool
+from vte.decision import decide
+from vte.events import bus
+from vte.llm import get_provider
+from vte.llm.schemas import Extraction
+from vte.models import CheckResult, Outcome, RunStatus, Stage
+from vte.workflow.state import RunState
+
+NodeFn = Callable[[RunState], Awaitable[dict]]
+
+_RANK = {"pass": 0, "warn": 1, "fail": 2}
+_NEEDS = [  # (outcome, singular, plural) for the stage summary, worst first
+    (Outcome.hard_fail, "failed", "failed"),
+    (Outcome.vendor_action, "needs vendor action", "need vendor action"),
+    (Outcome.staff_review, "needs staff review", "need staff review"),
+]
+_DECISION_STAGE_STATUS = {
+    "APPROVED": "pass", "PENDING_STAFF": "warn", "PENDING_VENDOR": "fail", "REJECTED": "fail",
+}
+
+
+def should_run(check_depends_on: Iterable[str], changed: list[str] | None) -> bool:
+    """On resume a check re-runs only if something it depends on changed; None = everything."""
+    return changed is None or bool(set(check_depends_on) & set(changed))
+
+
+def stage_outcome(results: list[CheckResult]) -> tuple[str, str]:
+    """(worst status, one-line summary) for a stage's checks."""
+    if not results:
+        return "pass", "No checks"
+    status = max((r.status for r in results), key=_RANK.__getitem__)
+    parts = []
+    for outcome, one, many in _NEEDS:
+        n = sum(r.outcome is outcome for r in results)
+        if n:
+            parts.append(f"{n} {one if n == 1 else many}")
+    if not parts:
+        n = len(results)
+        return status, f"{n} check{'' if n == 1 else 's'} passed"
+    return status, ", ".join(parts)
+
+
+def _ms_since(t0: float) -> int:
+    return round((time.monotonic() - t0) * 1000)
+
+
+async def _run_stage(
+    state: RunState, stage: Stage, compute: Callable[[], Awaitable[list[CheckResult]]]
+) -> list[CheckResult]:
+    run_id = state["run_id"]
+    await bus.emit(run_id, "stage_started", stage)
+    t0 = time.monotonic()
+    results = await compute()
+    changed = state.get("changed")
+    fresh = [r.model_copy(update={"attempt": state["attempt"]})
+             for r in results if should_run(r.depends_on, changed)]
+    async with get_pool().connection() as conn, conn.transaction():
+        for r in fresh:
+            await repo.save_check(conn, UUID(run_id), r)
+    for r in fresh:  # the stream is staff-facing: full payload, reference values included
+        await bus.emit(run_id, "check_result", stage, r.model_dump(mode="json"))
+    # Unchanged checks keep their latest result, which equals a fresh computation.
+    status, summary = stage_outcome(results)
+    await bus.emit(run_id, "stage_finished", stage,
+                   {"status": status, "duration_ms": _ms_since(t0), "summary": summary})
+    return fresh
+
+
+async def _load_extractions(run_id: UUID) -> tuple[dict[str, Extraction], dict[str, int]]:
+    """Extractions keyed by document id, ordered by (attempt, document id), plus attempts."""
+    async with get_pool().connection() as conn:
+        rows = await repo.get_extractions(conn, run_id)
+    exts = {str(doc_id): Extraction.model_validate(result) for doc_id, _, result in rows}
+    return exts, {str(doc_id): attempt for doc_id, attempt, _ in rows}
+
+
+async def intake_node(state: RunState) -> dict:
+    run_id, attempt = UUID(state["run_id"]), state["attempt"]
+
+    async def on_wait(seconds: float) -> None:
+        await bus.emit(state["run_id"], "rate_limited", Stage.intake, {"wait_s": seconds})
+
+    async def compute() -> list[CheckResult]:
+        async with get_pool().connection() as conn:
+            docs = await repo.get_documents(conn, run_id)
+            read = {doc_id for doc_id, _, _ in await repo.get_extractions(conn, run_id)}
+        provider = get_provider(on_wait=on_wait)
+        for doc in docs:
+            if doc.attempt != attempt or doc.id in read:
+                continue
+            ext = await extract_document(provider, doc)  # no connection held while reading
+            async with get_pool().connection() as conn, conn.transaction():
+                await repo.save_extraction(conn, run_id, doc.id, attempt,
+                                           ext.model_dump(mode="json"))
+                await repo.set_document_type(conn, doc.id, ext.doc_type)
+        exts, _ = await _load_extractions(run_id)
+        return intake_checks(state["submission"], exts)
+
+    await _run_stage(state, Stage.intake, compute)
+    return {}
+
+
+async def extraction_node(state: RunState) -> dict:
+    async def compute() -> list[CheckResult]:
+        exts, attempts = await _load_extractions(UUID(state["run_id"]))
+        return extraction_checks(exts, attempts)
+
+    await _run_stage(state, Stage.extraction, compute)
+    return {}
+
+
+async def format_node(state: RunState) -> dict:
+    async def compute() -> list[CheckResult]:
+        return format_checks(state["submission"])
+
+    await _run_stage(state, Stage.format, compute)
+    return {}
+
+
+async def consistency_node(state: RunState) -> dict:
+    async def compute() -> list[CheckResult]:
+        exts, attempts = await _load_extractions(UUID(state["run_id"]))
+        return consistency_checks(state["submission"], exts,
+                                  date.fromisoformat(state["as_of"]), attempts)
+
+    await _run_stage(state, Stage.consistency, compute)
+    return {}
+
+
+def _decision_summary(status: str, n_reasons: int) -> str:
+    items = f"{n_reasons} item{'' if n_reasons == 1 else 's'}"
+    return {
+        "APPROVED": "Approved: every check passed",
+        "PENDING_VENDOR": f"Waiting on the vendor: {items} to fix",
+        "PENDING_STAFF": f"Needs staff review: {items}",
+        "REJECTED": f"Rejected: {items} failed",
+    }[status]
+
+
+async def decision_node(state: RunState) -> dict:
+    """The only node that sets a terminal or pending run status."""
+    run_id = UUID(state["run_id"])
+    await bus.emit(state["run_id"], "stage_started", Stage.decision)
+    t0 = time.monotonic()
+    async with get_pool().connection() as conn:
+        checks = await repo.current_checks(conn, run_id)
+    decision = decide(checks)
+    pending = decision.status in (RunStatus.PENDING_VENDOR, RunStatus.PENDING_STAFF)
+    async with get_pool().connection() as conn, conn.transaction():
+        await repo.save_decision(conn, run_id, decision)
+        await repo.set_status(conn, run_id, decision.status, pending=pending,
+                              decided=not pending)
+    payload = decision.model_dump(mode="json")
+    await bus.emit(state["run_id"], "decision", Stage.decision, payload)
+    await bus.emit(state["run_id"], "stage_finished", Stage.decision, {
+        "status": _DECISION_STAGE_STATUS[decision.status],
+        "duration_ms": _ms_since(t0),
+        "summary": _decision_summary(decision.status, len(decision.reasons)),
+    })
+    return {"decision": payload}

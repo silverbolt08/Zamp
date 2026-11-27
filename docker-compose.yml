@@ -43,6 +43,9 @@ services:
       - "8000:8000"
     volumes:
       - ./api/vte:/app/vte
+      - ./api/synth:/app/synth
+      # demo scenarios + truth index for the fake LLM provider
+      - ./api/synth_out:/app/synth_out:ro
     depends_on:
       postgres:
         condition: service_healthy

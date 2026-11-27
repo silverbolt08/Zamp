@@ -180,3 +180,35 @@ async def list_runs(
     async with conn.cursor(row_factory=class_row(RunSummary)) as cur:
         await cur.execute(sql, params)
         return await cur.fetchall()
+
+
+async def get_run(conn: AsyncConnection, run_id: UUID) -> dict | None:
+    """Core run fields (id, dataset, scenario_id, status, submission), or None."""
+    async with conn.cursor(row_factory=dict_row) as cur:
+        await cur.execute(
+            "SELECT id, dataset, scenario_id, status, submission FROM runs WHERE id = %s",
+            (run_id,),
+        )
+        return await cur.fetchone()
+
+
+async def set_document_type(conn: AsyncConnection, document_id: UUID, doc_type: str) -> None:
+    await conn.execute(
+        "UPDATE documents SET doc_type = %s WHERE id = %s",
+        (getattr(doc_type, "value", doc_type), document_id),
+    )
+
+
+async def get_extractions(conn: AsyncConnection, run_id: UUID) -> list[tuple[UUID, int, dict]]:
+    """Latest extraction per document as (document_id, document attempt, result),
+    ordered by (attempt, document_id)."""
+    async with conn.cursor() as cur:
+        await cur.execute(
+            "SELECT document_id, attempt, result FROM ("
+            "  SELECT DISTINCT ON (e.document_id) e.document_id, d.attempt, e.result "
+            "  FROM extractions e JOIN documents d ON d.id = e.document_id "
+            "  WHERE e.run_id = %s ORDER BY e.document_id, e.id DESC"
+            ") latest ORDER BY attempt, document_id",
+            (run_id,),
+        )
+        return [(r[0], r[1], r[2]) for r in await cur.fetchall()]
