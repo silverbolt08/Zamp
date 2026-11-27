@@ -48,3 +48,13 @@ def test_ocr_matches_every_truth_field_of_hp_documents(name):
     missing = {k: f["value"] for k, f in _truth(p).items()
                if f.get("value") and not value_in_text(str(f["value"]), text)}
     assert not missing, f"{missing}\nOCR:\n{text}"
+
+
+def test_value_in_text_one_char_off_gstin_not_found():
+    assert not value_in_text("27AAPFU0939F1ZW", "GSTIN: 27AAPFU0939F1ZV")
+
+
+def test_value_in_text_pincode_inside_longer_digit_run_not_found():
+    assert not value_in_text("302022", "A/C 99302022115 IFSC X")
+    assert value_in_text("560001", "Bengaluru 560 001")
+    assert value_in_text("302022", "Jaipur, Rajasthan - 302022")

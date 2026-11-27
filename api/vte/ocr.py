@@ -67,10 +67,10 @@ def _prepare(img: Image.Image, pt) -> Image.Image:
 
 def ocr_text(content: bytes, mime: str) -> str:
     """OCR a PDF or image; returns "" if Tesseract is unavailable or fails."""
-    pt = _tesseract()
-    if pt is None:
-        return ""
     try:
+        pt = _tesseract()
+        if pt is None:
+            return ""
         out = [pt.image_to_string(_prepare(p, pt)) for p in _pages(content, mime)]
     except Exception:
         log.exception("OCR failed")
@@ -82,12 +82,29 @@ def _norm(s: str) -> str:
     return re.sub(r"[^A-Z0-9]", "", s.upper()).translate(_CONFUSABLES)
 
 
+def _tokens(text: str) -> list[str]:
+    return [t for t in (_norm(x) for x in re.split(r"[^A-Za-z0-9]+", text or "")) if t]
+
+
 def value_in_text(value: str, text: str) -> bool:
+    """Exact match on token boundaries (1-4 consecutive tokens joined), after
+    normalisation + OCR-confusable mapping. Fuzzy matching is allowed only for
+    multi-word values (names, addresses) of >= 8 normalised chars."""
     if not value:
         return False
-    v, t = _norm(str(value)), _norm(text or "")
+    raw = str(value).strip()
+    v = _norm(raw)
     if not v:
         return False
-    if v in t:
-        return True
-    return len(v) >= 8 and fuzz.partial_ratio(v, t) >= 90
+    toks = _tokens(text)
+    for i in range(len(toks)):
+        acc = ""
+        for j in range(i, min(i + 4, len(toks))):
+            acc += toks[j]
+            if acc == v:
+                return True
+            if len(acc) >= len(v):
+                break
+    if re.search(r"\s", raw) and len(v) >= 8:
+        return fuzz.partial_ratio(v, _norm(text or "")) >= 90
+    return False
