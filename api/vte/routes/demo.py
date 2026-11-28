@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
 
-from scripts.reset_demo import reseed_graph, reset_demo
+from vte.demo_reset import reseed_graph, reset_demo
 from vte.routes.runs import create_and_start, pool_or_503
 from vte.routes.uploads import validate_upload
 

@@ -475,7 +475,7 @@ def test_build_date():
 
 # -- reset_demo (integration) -----------------------------------------------------------
 async def test_reset_demo_deletes_only_demo_runs(pg):
-    from scripts.reset_demo import reset_demo
+    from vte.demo_reset import reset_demo
 
     demo, ev = uuid.uuid4(), uuid.uuid4()
     async with pg.connection() as conn:
