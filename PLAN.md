@@ -229,7 +229,7 @@ Generated into `api/synth_out/ground_truth.json` as `{id: {expected: <Decision.s
 | 0 Scaffold | done (Tasks 1–4), awaiting owner go-ahead |
 | 1 Synthetic data | done (Tasks 5–8), awaiting owner go-ahead |
 | 2 Happy path backend | done (Tasks 9–15 + 15b OCR fix), awaiting owner go-ahead |
-| 3 Live run view + run detail UI | not started |
+| 3 Live run view + run detail UI | done (Tasks 16–18), awaiting owner go-ahead |
 | 4 Vendor relationship graph | not started |
 | 5 Pause and resume + staff review | not started |
 | 6 Document integrity + sanctions | not started |
