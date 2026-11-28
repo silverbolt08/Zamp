@@ -142,3 +142,31 @@ export interface Health {
   postgres: ComponentHealth
   neo4j: ComponentHealth
 }
+
+export type GraphIdentifierLabel = 'BankAccount' | 'PAN' | 'GSTIN' | 'Address' | 'Phone' | 'EmailDomain' | 'Signatory'
+
+export type GraphVendorStatus = 'REJECTED' | 'APPROVED' | 'UNDER_REVIEW' | 'PENDING_VENDOR' | 'PENDING_STAFF'
+
+/** One node of GET /api/runs/{id}/graph. Vendor ids start `v:`, identifier ids `i:`. */
+export interface GraphNode {
+  id: string
+  label: 'Vendor' | GraphIdentifierLabel
+  kind: 'vendor' | 'identifier'
+  status?: GraphVendorStatus | null
+  /** What to show; bank accounts arrive already masked. */
+  display: string
+}
+
+export interface GraphEdge {
+  source: string
+  target: string
+  type: string
+}
+
+/** GET /api/runs/{id}/graph: this run's vendor (first node), its identifiers, the vendors sharing them. */
+export interface RunGraph {
+  nodes: GraphNode[]
+  edges: GraphEdge[]
+  /** "<this> → <Label> <display> ← <other> (<status>)", one per link. */
+  paths: string[]
+}

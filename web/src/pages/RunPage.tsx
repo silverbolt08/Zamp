@@ -168,7 +168,7 @@ function RunView({ runId }: { runId: string }) {
           {finished ? 'What was checked' : 'What is being checked'}
         </h2>
         <p className="text-ink-muted">Open a stage to see its checks, then open a check to see its evidence.</p>
-        <StageTimeline stages={stages} onOpenCheck={onOpenCheck} />
+        <StageTimeline runId={runId} stages={stages} onOpenCheck={onOpenCheck} />
       </section>
 
       {decision && (

@@ -54,6 +54,8 @@ export interface StageView {
   documentTotal: number
   /** Decision stage only: the outcome, so it reads "Approved" rather than "Passed". */
   outcome: Decision['status'] | null
+  /** How many times the stage has finished (a re-check after a vendor reply counts again). */
+  finishedCount: number
 }
 
 const EVENT_TYPES: RunEventType[] = [
@@ -92,6 +94,7 @@ export function deriveStages(events: RunEvent[], finished: boolean): Record<Stag
       documents: [],
       documentTotal: 0,
       outcome: null,
+      finishedCount: 0,
     }
   }
 
@@ -122,7 +125,10 @@ export function deriveStages(events: RunEvent[], finished: boolean): Record<Stag
       }
       case 'stage_finished': {
         const p = ev.payload as unknown as StageFinishedPayload
-        if (v) Object.assign(v, { state: p.status, durationMs: p.duration_ms, summary: p.summary, rateLimitedSeconds: null })
+        if (v) {
+          Object.assign(v, { state: p.status, durationMs: p.duration_ms, summary: p.summary, rateLimitedSeconds: null })
+          v.finishedCount += 1
+        }
         break
       }
       case 'decision':

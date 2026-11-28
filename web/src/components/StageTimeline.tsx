@@ -5,6 +5,7 @@ import { useElapsed } from '../hooks/useElapsed'
 import { STAGES, formatDuration, plainText, wholeSeconds } from '../lib/runText'
 import { CheckRow } from './CheckRow'
 import { DocumentProgress } from './DocumentProgress'
+import { GraphPanel, GraphPlaceholder } from './GraphPanel'
 import type { IconKind } from './StatusIcon'
 import { StatusIcon } from './StatusIcon'
 
@@ -51,6 +52,7 @@ function problemsFirst(checks: CheckResult[]): CheckResult[] {
 }
 
 function StageItem({
+  runId,
   view,
   label,
   last,
@@ -58,6 +60,7 @@ function StageItem({
   onToggle,
   onOpenCheck,
 }: {
+  runId: string
   view: StageView
   label: string
   last: boolean
@@ -69,6 +72,11 @@ function StageItem({
   const l = look(view)
   const muted = view.state === 'not_run' || view.state === 'pending'
   const count = view.checks.length
+  // "Links to other vendors" shows the relationship graph with its checks once it has run.
+  const graph = view.stage === 'graph'
+  const running = view.state === 'running'
+  const hasGraph = graph && view.finishedCount > 0 && !running
+  const expandable = count > 0 || hasGraph
   const elapsed = useElapsed(view.state === 'running' ? view.startedAt : null)
   const reading = view.documents.find((d) => d.status === 'reading')
   const summary =
@@ -102,7 +110,7 @@ function StageItem({
       </span>
 
       <div className={last ? 'pb-1' : 'pb-6'}>
-        {count > 0 ? (
+        {expandable ? (
           <button
             type="button"
             aria-expanded={open}
@@ -112,7 +120,7 @@ function StageItem({
           >
             <span>{body}</span>
             <span className="group-hover:underline mt-1 flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-brand">
-              {open ? 'Hide' : 'Show'} {count} {count === 1 ? 'check' : 'checks'}
+              {open ? 'Hide' : 'Show'} {hasGraph ? 'graph' : <>{count} {count === 1 ? 'check' : 'checks'}</>}
               <svg
                 viewBox="0 0 20 20"
                 aria-hidden="true"
@@ -133,7 +141,16 @@ function StageItem({
 
         <DocumentProgress documents={view.documents} total={view.documentTotal} stageRunning={view.state === 'running'} />
 
-        {count > 0 && open && (
+        {graph && running && <GraphPlaceholder />}
+
+        {hasGraph && open && (
+          <div id={listId}>
+            {/* Remounted each time the stage finishes, so the graph is fetched then and only then. */}
+            <GraphPanel key={view.finishedCount} runId={runId} checks={view.checks} onOpenCheck={onOpenCheck} />
+          </div>
+        )}
+
+        {!hasGraph && count > 0 && open && (
           <ul id={listId} className="mt-2 divide-y divide-line border-y border-line">
             {problemsFirst(view.checks).map((c) => (
               <CheckRow key={c.check_id} check={c} onOpen={onOpenCheck} />
@@ -150,9 +167,11 @@ function StageItem({
  * with a problem start expanded so the reason is in view.
  */
 export function StageTimeline({
+  runId,
   stages,
   onOpenCheck,
 }: {
+  runId: string
   stages: Record<Stage, StageView>
   onOpenCheck: (c: CheckResult) => void
 }) {
@@ -166,6 +185,7 @@ export function StageTimeline({
         return (
           <StageItem
             key={stage}
+            runId={runId}
             view={view}
             label={label}
             last={i === STAGES.length - 1}
