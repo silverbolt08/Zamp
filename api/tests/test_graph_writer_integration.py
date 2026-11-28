@@ -99,6 +99,24 @@ async def test_set_vendor_status(neo):
         neo, "MATCH (v:Vendor {dataset:'test'}) RETURN v.status") == "REJECTED"
 
 
+async def _status(neo, key):
+    return await _count(neo, "MATCH (v:Vendor {dataset:'test', key:$k}) RETURN v.status", k=key)
+
+
+async def test_rejection_is_sticky_until_a_terminal_decision(neo):
+    k = await upsert_vendor(neo, DS, SUB, "r1", "UNDER_REVIEW")
+    await set_vendor_status(neo, DS, k, "REJECTED")
+    await upsert_vendor(neo, DS, SUB, "r2", "UNDER_REVIEW")  # resubmission
+    assert await _status(neo, k) == "REJECTED"
+    for pending in ("PENDING_STAFF", "PENDING_VENDOR", "UNDER_REVIEW"):
+        await set_vendor_status(neo, DS, k, pending)
+        assert await _status(neo, k) == "REJECTED"
+    await set_vendor_status(neo, DS, k, "APPROVED")  # e.g. staff overturned the rejection
+    assert await _status(neo, k) == "APPROVED"
+    await set_vendor_status(neo, DS, k, "PENDING_STAFF")  # only REJECTED is sticky
+    assert await _status(neo, k) == "PENDING_STAFF"
+
+
 async def test_seed_is_idempotent(neo):
     await seed(neo, DS)
     n1 = await _count(neo, "MATCH (n {dataset:'test'}) RETURN count(n)")

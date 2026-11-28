@@ -10,7 +10,8 @@ from uuid import UUID
 from vte.checks.catalog import make_result
 from vte.checks.consistency import consistency_checks
 from vte.checks.format_checks import format_checks
-from vte.checks.graph_check import GRAPH_TIMEOUT_S, graph_changed, graph_stage_checks
+from vte.checks.graph_check import (
+    GRAPH_TIMEOUT_S, UNAVAILABLE_ID, graph_changed, graph_stage_checks)
 from vte.checks.intake import (
     CONFIDENCE_THRESHOLD, extract_document, extraction_checks, intake_checks)
 from vte.db import repo
@@ -97,22 +98,26 @@ async def _staged(
 async def _run_stage(
     state: RunState, stage: Stage, compute: Callable[[], Awaitable[list[CheckResult]]]
 ) -> None:
-    run_id = state["run_id"]
-
     async def body() -> tuple[str, str]:
         results = await compute()
         changed = state.get("changed")
-        fresh = [r.model_copy(update={"attempt": state["attempt"]})
-                 for r in results if should_run(r.depends_on, changed)]
-        async with get_pool().connection() as conn, conn.transaction():
-            for r in fresh:
-                await repo.save_check(conn, UUID(run_id), r)
-        for r in fresh:  # the stream is staff-facing: full payload, reference values included
-            await bus.emit(run_id, "check_result", stage, r.model_dump(mode="json"))
+        await _save_and_emit(state, stage,
+                             [r for r in results if should_run(r.depends_on, changed)])
         # Unchanged checks keep their latest result, which equals a fresh computation.
         return stage_outcome(results)
 
     await _staged(state, stage, body)
+
+
+async def _save_and_emit(state: RunState, stage: Stage, results: list[CheckResult]) -> None:
+    """Save the results at the current attempt (one transaction), then emit each one."""
+    run_id = state["run_id"]
+    fresh = [r.model_copy(update={"attempt": state["attempt"]}) for r in results]
+    async with get_pool().connection() as conn, conn.transaction():
+        for r in fresh:
+            await repo.save_check(conn, UUID(run_id), r)
+    for r in fresh:  # the stream is staff-facing: full payload, reference values included
+        await bus.emit(run_id, "check_result", stage, r.model_dump(mode="json"))
 
 
 async def _load_extractions(run_id: UUID) -> tuple[dict[str, Extraction], dict[str, int]]:
@@ -206,21 +211,30 @@ async def graph_node(state: RunState) -> dict:
     run_id = UUID(state["run_id"])
     changed = graph_changed(state.get("changed"))
 
-    async def compute() -> list[CheckResult]:
+    async def body() -> tuple[str, str]:
         async with get_pool().connection() as conn:
             prior = {k: c for k, c in (await repo.current_checks(conn, run_id)).items()
                      if c.stage is Stage.graph}
-        if not should_run(["graph"], changed):
-            return list(prior.values())  # nothing the graph depends on changed: keep results
+        if prior and not should_run(["graph"], changed):
+            return stage_outcome(list(prior.values()))  # nothing it depends on changed
         results = await graph_stage_checks(available_driver(), graph_dataset(state["dataset"]),
                                            state["submission"], state["run_id"])
-        # Link check ids are per linked vendor: one that disappeared must not stay current
-        # (nor keep counting towards the risk score).
         fresh = {r.check_id for r in results}
-        return results + [_superseded(k) for k, c in sorted(prior.items())
-                          if k not in fresh and c.summary != _SUPERSEDED]
+        if UNAVAILABLE_ID in fresh:
+            # The graph could not be read: that says nothing about the earlier links, so they
+            # stay current as they were (not re-saved).
+            kept = [c for k, c in prior.items() if k not in fresh]
+        else:
+            # Link check ids are per linked vendor: one that disappeared must not stay current
+            # (nor keep counting towards the risk score). This also clears an earlier
+            # graph.unavailable once the graph is readable again.
+            results += [_superseded(k) for k, c in sorted(prior.items())
+                        if k not in fresh and c.summary != _SUPERSEDED]
+            kept = []
+        await _save_and_emit(state, Stage.graph, results)
+        return stage_outcome(results + kept)
 
-    await _run_stage({**state, "changed": changed}, Stage.graph, compute)
+    await _staged(state, Stage.graph, body)
     return {}
 
 

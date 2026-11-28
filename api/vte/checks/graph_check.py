@@ -17,6 +17,7 @@ from vte.models import CheckResult, Evidence, IssueCode, Stage
 log = logging.getLogger(__name__)
 
 GRAPH_TIMEOUT_S = 15
+UNAVAILABLE_ID = "graph.unavailable"
 DEPENDS_ON = ["graph"]
 
 # Submission fields that feed the vendor key or an identifier node: a change to any of them
@@ -65,9 +66,8 @@ def _link_check(this_name: str, link: Link) -> CheckResult:
     label = link.identifier_label
     if label in _REJECTED_CODE and link.other_status == "REJECTED":
         code, severity = _REJECTED_CODE[label], None
-    elif label in ("BankAccount", "PAN", "GSTIN"):
-        code, severity = IssueCode.GRAPH_LINK_REVIEW, None
-    elif label in ("Signatory", "Phone"):
+    elif label in ("BankAccount", "PAN", "GSTIN", "Signatory", "Phone"):
+        # Severity is the link's weight, so a shared bank account outweighs a shared phone.
         code, severity = IssueCode.GRAPH_LINK_REVIEW, link.weight
     else:  # Address, EmailDomain: counted in risk only
         code, severity = None, link.weight
@@ -88,7 +88,7 @@ def graph_checks(this_name: str, links: list[Link]) -> list[CheckResult]:
 
 
 def unavailable_check() -> CheckResult:
-    return make_result("graph.unavailable", Stage.graph, IssueCode.GRAPH_LINK_REVIEW,
+    return make_result(UNAVAILABLE_ID, Stage.graph, IssueCode.GRAPH_LINK_REVIEW,
                        "Relationship graph unavailable — staff to verify links", _NO_LINKS_RULE,
                        [], DEPENDS_ON)
 

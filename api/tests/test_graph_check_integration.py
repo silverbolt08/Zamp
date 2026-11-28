@@ -6,7 +6,12 @@ from pathlib import Path
 import httpx
 import pytest
 
-from vte.checks.graph_check import graph_changed, graph_checks, graph_stage_checks
+from vte.checks.graph_check import (
+    graph_changed,
+    graph_checks,
+    graph_stage_checks,
+    unavailable_check,
+)
 from vte.decision import decide
 from vte.graphdb.queries import Link, shared_links, subgraph
 from vte.graphdb.writer import seed, upsert_vendor
@@ -59,10 +64,10 @@ def test_bank_shared_with_rejected_is_hard_fail_with_path():
 
 @pytest.mark.parametrize("label, status, code, outcome, severity", [
     ("PAN", "REJECTED", IssueCode.SHARED_PAN_WITH_REJECTED, Outcome.hard_fail, 1.0),
-    ("BankAccount", "APPROVED", IssueCode.GRAPH_LINK_REVIEW, Outcome.staff_review, 0.2),
-    ("PAN", "UNDER_REVIEW", IssueCode.GRAPH_LINK_REVIEW, Outcome.staff_review, 0.2),
-    ("GSTIN", "APPROVED", IssueCode.GRAPH_LINK_REVIEW, Outcome.staff_review, 0.2),
-    ("GSTIN", "REJECTED", IssueCode.GRAPH_LINK_REVIEW, Outcome.staff_review, 0.2),
+    ("BankAccount", "APPROVED", IssueCode.GRAPH_LINK_REVIEW, Outcome.staff_review, 1.0),
+    ("PAN", "UNDER_REVIEW", IssueCode.GRAPH_LINK_REVIEW, Outcome.staff_review, 0.9),
+    ("GSTIN", "APPROVED", IssueCode.GRAPH_LINK_REVIEW, Outcome.staff_review, 0.9),
+    ("GSTIN", "REJECTED", IssueCode.GRAPH_LINK_REVIEW, Outcome.staff_review, 0.9),
     ("Signatory", "APPROVED", IssueCode.GRAPH_LINK_REVIEW, Outcome.staff_review, 0.5),
     ("Phone", "REJECTED", IssueCode.GRAPH_LINK_REVIEW, Outcome.staff_review, 0.4),
     ("Address", "REJECTED", None, Outcome.ok, 0.3),
@@ -277,16 +282,59 @@ async def test_rerun_supersedes_vanished_links_and_skips_when_unchanged(api, pg)
         stale = make_result("graph.phone.deadbeef", Stage.graph, IssueCode.GRAPH_LINK_REVIEW,
                             "old link", "r", [], ["graph"], severity=0.4)
         await repo.save_check(conn, run_id, stale)
+        await repo.save_check(conn, run_id, unavailable_check())
     state = {**initial_state(str(run_id), "demo", sub, AS_OF), "attempt": 2}
 
     await nodes.graph_node({**state, "changed": ["doc:PAN_CARD"]})  # graph not affected
     async with pg.connection() as conn:
         checks = await repo.current_checks(conn, run_id)
-    assert set(checks) == {"graph.phone.deadbeef"}
+    assert set(checks) == {"graph.phone.deadbeef", "graph.unavailable"}
+    assert all(c.attempt == 1 for c in checks.values())
 
     await nodes.graph_node({**state, "changed": ["field:phone"]})  # identifier changed
     async with pg.connection() as conn:
         checks = await repo.current_checks(conn, run_id)
-    assert set(checks) == {"graph.phone.deadbeef", "graph.no_links"}
-    old = checks["graph.phone.deadbeef"]
-    assert old.outcome is Outcome.ok and old.severity == 0 and old.attempt == 2
+    assert set(checks) == {"graph.phone.deadbeef", "graph.unavailable", "graph.no_links"}
+    for cid in ("graph.phone.deadbeef", "graph.unavailable"):  # superseded once readable
+        old = checks[cid]
+        assert old.outcome is Outcome.ok and old.severity == 0 and old.attempt == 2
+
+
+async def test_rerun_with_graph_down_keeps_prior_links(api, pg, monkeypatch):
+    from vte.checks.catalog import make_result
+    from vte.db import repo
+    from vte.models import Stage
+    from vte.workflow.state import initial_state
+
+    sub = _sub("scenarios/E1")
+    async with pg.connection() as conn:
+        run_id = await repo.create_run(conn, "demo", None, sub)
+        link = make_result("graph.bank_account.deadbeef", Stage.graph,
+                           IssueCode.SHARED_BANK_WITH_REJECTED, "E1 → Bank account ****4417 ← "
+                           "Apex Global Traders (REJECTED)", "r", [], ["graph"])
+        await repo.save_check(conn, run_id, link)
+    monkeypatch.setattr(nodes, "available_driver", lambda: None)
+    state = {**initial_state(str(run_id), "demo", sub, AS_OF), "attempt": 2,
+             "changed": ["field:bank_account"]}
+    await nodes.graph_node(state)
+
+    async with pg.connection() as conn:
+        checks = await repo.current_checks(conn, run_id)
+    assert set(checks) == {"graph.bank_account.deadbeef", "graph.unavailable"}
+    assert checks["graph.bank_account.deadbeef"] == link  # untouched: still attempt 1
+    assert checks["graph.unavailable"].attempt == 2
+    assert decide(checks).status == "REJECTED"
+
+
+async def test_graph_runs_when_no_prior_graph_checks_even_if_not_changed(api, pg):
+    from vte.db import repo
+    from vte.workflow.state import initial_state
+
+    sub = _sub("scenarios/HP")
+    async with pg.connection() as conn:
+        run_id = await repo.create_run(conn, "demo", None, sub)
+    state = {**initial_state(str(run_id), "demo", sub, AS_OF), "changed": ["doc:PAN_CARD"]}
+    await nodes.graph_node(state)
+    async with pg.connection() as conn:
+        checks = await repo.current_checks(conn, run_id)
+    assert set(checks) == {"graph.no_links"}

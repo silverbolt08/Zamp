@@ -81,7 +81,9 @@ async def _upsert_tx(tx: AsyncManagedTransaction, dataset: str, key: str, name: 
     now = datetime.now(UTC).isoformat()
     await tx.run(
         "MERGE (v:Vendor {dataset: $dataset, key: $key}) "
-        "SET v.name = $name, v.status = $status, v.run_id = $run_id, v.updated_at = $now",
+        # Rejection is sticky: a resubmission must not launder a rejected vendor's status.
+        "SET v.name = $name, v.run_id = $run_id, v.updated_at = $now, "
+        "v.status = CASE WHEN v.status = 'REJECTED' THEN v.status ELSE $status END",
         dataset=dataset, key=key, name=name, status=status, run_id=run_id, now=now)
     for ident in ids:
         rel = REL_TYPES[ident.label]  # allow-listed; never user input
@@ -118,9 +120,13 @@ async def upsert_vendor(driver: AsyncDriver, dataset: str, submission: dict,
 
 
 async def set_vendor_status(driver: AsyncDriver, dataset: str, key: str, status: str) -> None:
+    """Set the vendor's status. A REJECTED vendor stays REJECTED unless this is a terminal
+    decision (APPROVED or REJECTED); a pending status never downgrades a rejection."""
     await driver.execute_query(
         "MATCH (v:Vendor {dataset: $dataset, key: $key}) "
-        "SET v.status = $status, v.updated_at = $now",
+        "SET v.updated_at = $now, v.status = CASE "
+        "WHEN v.status = 'REJECTED' AND NOT $status IN ['APPROVED', 'REJECTED'] THEN v.status "
+        "ELSE $status END",
         dataset=dataset, key=key, status=status, now=datetime.now(UTC).isoformat())
 
 
