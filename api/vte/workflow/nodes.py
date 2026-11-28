@@ -185,7 +185,7 @@ async def intake_node(state: RunState) -> dict:
 async def extraction_node(state: RunState) -> dict:
     async def compute() -> list[CheckResult]:
         exts, attempts = await _load_extractions(UUID(state["run_id"]))
-        return extraction_checks(exts, attempts)
+        return extraction_checks(exts, attempts, state["submission"].get("country"))
 
     await _run_stage(state, Stage.extraction, compute)
     return {}

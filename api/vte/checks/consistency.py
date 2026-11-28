@@ -12,7 +12,7 @@ from vte.checks.catalog import make_result
 from vte.checks.formats import is_valid_gstin, norm_id
 from vte.checks.intake import CONFIDENCE_THRESHOLD, best_doc
 from vte.checks.names import PASS_AT, REVIEW_AT, looks_like_person, name_score
-from vte.llm.schemas import Extraction
+from vte.llm.schemas import FIELD_LABELS, Extraction
 from vte.models import CheckResult, DocType, Evidence, IssueCode, Stage
 
 STALE_AFTER_DAYS = 90
@@ -26,11 +26,7 @@ _DOC_LABEL = {
     DocType.ADDRESS_PROOF: "address proof",
     DocType.VAT_CERTIFICATE: "VAT certificate",
 }
-_FIELD_LABEL = {
-    "gstin": "GSTIN", "legal_name": "legal name", "pan": "PAN",
-    "account_number": "account number", "ifsc": "IFSC code", "iban": "IBAN",
-    "vat_number": "VAT number", "address": "address",
-}
+_FIELD_LABEL = FIELD_LABELS
 # (doc type, document field, form field, comparison)
 _INDIA_PAIRS = [
     (DocType.GST_CERTIFICATE, "gstin", "gstin", "id"),

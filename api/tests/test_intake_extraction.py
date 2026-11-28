@@ -3,6 +3,8 @@ import json
 import uuid
 from pathlib import Path
 
+import pytest
+
 from vte.checks.intake import (
     best_doc,
     classify_text,
@@ -12,7 +14,7 @@ from vte.checks.intake import (
 )
 from vte.llm.base import LLMUnavailable
 from vte.llm.fake import FakeProvider
-from vte.llm.schemas import ExtractedField, Extraction
+from vte.llm.schemas import KEY_FIELDS_BY_TYPE, ExtractedField, Extraction
 from vte.models import DocType, DocumentRow, IssueCode, Outcome
 from vte.ocr import ocr_text
 
@@ -166,3 +168,105 @@ def test_each_unknown_doc_gets_its_own_extract_check():
     u = Extraction(doc_type=DocType.UNKNOWN, fields={})
     res = extraction_checks({"aaaaaaaa-1": u, "bbbbbbbb-2": u}, {})
     assert sorted(r.check_id for r in res) == ["extract.UNKNOWN.aaaaaaaa", "extract.UNKNOWN.bbbbbbbb"]
+
+
+# -- R30/R31: a reading with nothing (or no key field) to check goes to staff review --------
+
+def _f(value):
+    return ExtractedField(value=value, confidence=0.95)
+
+
+FULL = {
+    DocType.GST_CERTIFICATE: {"gstin": "27BSICS4822J1Z1", "legal_name": "Sahyadri Spices Pvt Ltd",
+                              "address": "Gat No 112, Pune", "pincode": "410501"},
+    DocType.PAN_CARD: {"pan": "BSICS4822J", "name": "Sahyadri Spices Pvt Ltd"},
+    DocType.BANK_PROOF: {"account_holder_name": "Sahyadri Spices Pvt Ltd",
+                         "account_number": "123456789012", "ifsc": "KMBL0ZPRFK3"},
+    DocType.ADDRESS_PROOF: {"name": "Sahyadri Spices Pvt Ltd", "address": "Gat No 112, Pune",
+                            "pincode": "410501", "document_date": "07/11/2026"},
+    DocType.VAT_CERTIFICATE: {"vat_number": "DE123456789", "legal_name": "Acme GmbH",
+                              "country": "DE"},
+}
+
+
+def _check(dt, values, country="IN"):
+    ext = Extraction(doc_type=dt, fields={k: _f(v) for k, v in values.items()})
+    [res] = extraction_checks({"d1": ext}, {}, country)
+    return res
+
+
+@pytest.mark.parametrize("dt", list(FULL))
+def test_full_reading_is_ok(dt):
+    country = "DE" if dt == DocType.VAT_CERTIFICATE else "IN"
+    res = _check(dt, FULL[dt], country)
+    assert res.outcome == Outcome.ok and res.summary == "All fields read with confidence"
+
+
+@pytest.mark.parametrize("dt", list(FULL))
+def test_zero_field_reading_goes_to_staff_review(dt):
+    res = _check(dt, {"name": None})  # a field present but empty counts as not read
+    assert res.outcome == Outcome.staff_review and res.issue_code == IssueCode.LOW_CONFIDENCE
+    assert res.summary == "No fields could be read from the document"
+    assert _check(dt, {}).summary == "No fields could be read from the document"
+
+
+@pytest.mark.parametrize("dt, field, label", [
+    (DocType.GST_CERTIFICATE, "gstin", "GSTIN"),
+    (DocType.GST_CERTIFICATE, "legal_name", "legal name"),
+    (DocType.PAN_CARD, "pan", "PAN"),
+    (DocType.PAN_CARD, "name", "name"),
+    (DocType.BANK_PROOF, "account_holder_name", "account holder name"),
+    (DocType.BANK_PROOF, "account_number", "account number"),
+    (DocType.BANK_PROOF, "ifsc", "IFSC code"),
+    (DocType.ADDRESS_PROOF, "name", "name"),
+    (DocType.ADDRESS_PROOF, "address", "address"),
+    (DocType.ADDRESS_PROOF, "document_date", "document date"),
+    (DocType.VAT_CERTIFICATE, "vat_number", "VAT number"),
+    (DocType.VAT_CERTIFICATE, "legal_name", "legal name"),
+])
+def test_missing_key_field_names_it_in_plain_words(dt, field, label):
+    values = {**FULL[dt], field: "   "}  # blank counts as unread
+    res = _check(dt, values, "DE" if dt == DocType.VAT_CERTIFICATE else "IN")
+    assert res.outcome == Outcome.staff_review and res.issue_code == IssueCode.LOW_CONFIDENCE
+    assert res.summary == f"Could not read: {label}"
+    assert [e.field for e in res.evidence] == [field]
+
+
+def test_key_field_table_covers_every_document_type():
+    assert set(KEY_FIELDS_BY_TYPE) == set(FULL)
+
+
+def test_bank_account_fields_follow_the_vendor_country():
+    eu = {"account_holder_name": "Acme GmbH", "iban": "DE89370400440532013000"}
+    assert _check(DocType.BANK_PROOF, eu, "DE").outcome == Outcome.ok
+    assert _check(DocType.BANK_PROOF, eu, "IN").summary == (
+        "Could not read: account number, IFSC code")
+    no_iban = {"account_holder_name": "Acme GmbH", "account_number": "123", "ifsc": "X"}
+    assert _check(DocType.BANK_PROOF, no_iban, "DE").summary == "Could not read: IBAN"
+    # No country known: either an Indian account (number + IFSC) or an IBAN will do.
+    assert _check(DocType.BANK_PROOF, eu, None).outcome == Outcome.ok
+    assert _check(DocType.BANK_PROOF, FULL[DocType.BANK_PROOF], None).outcome == Outcome.ok
+    half = {"account_holder_name": "X", "account_number": "123"}
+    assert _check(DocType.BANK_PROOF, half, None).summary == "Could not read: IFSC code"
+
+
+def test_missing_and_low_confidence_are_one_staff_review_result():
+    ext = Extraction(doc_type=DocType.PAN_CARD,
+                     fields={"pan": ExtractedField(value="BSICS4822J", confidence=0.4)})
+    [res] = extraction_checks({"d1": ext}, {}, "IN")
+    assert res.outcome == Outcome.staff_review
+    assert res.summary == "Could not read: name; Low confidence on: PAN"
+    assert [(e.field, e.confidence) for e in res.evidence] == [("name", None), ("pan", 0.4)]
+
+
+async def test_reading_reclassified_by_ocr_with_no_fields_goes_to_staff_review():
+    """The backup model reads a utility bill as UNKNOWN with free-form field names; OCR
+    reclassifies it as an address proof and every field is dropped. It must not pass."""
+    doc = _doc(SYNTH / "scenarios/HP/electricity_bill.pdf")
+    lite = FakeProvider({doc.sha256: Extraction(doc_type=DocType.UNKNOWN, fields={
+        "Consumer No.": _f("449047144417"), "Bill Date": _f("07/11/2026")})})
+    ext = await extract_document(lite, doc)
+    assert ext.doc_type == DocType.ADDRESS_PROOF and ext.fields == {}
+    [res] = extraction_checks({str(doc.id): ext}, {}, "IN")
+    assert res.outcome == Outcome.staff_review and res.issue_code == IssueCode.LOW_CONFIDENCE
+    assert res.summary == "No fields could be read from the document"

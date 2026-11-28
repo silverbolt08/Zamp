@@ -10,7 +10,14 @@ import re
 from vte.checks.catalog import make_result
 from vte.checks.formats import norm_id
 from vte.llm.base import LLMProvider, LLMUnavailable
-from vte.llm.schemas import FIELDS_BY_TYPE, DocumentInput, ExtractedField, Extraction
+from vte.llm.schemas import (
+    FIELDS_BY_TYPE,
+    DocumentInput,
+    ExtractedField,
+    Extraction,
+    field_label,
+    missing_key_fields,
+)
 from vte.models import CheckResult, DocType, DocumentRow, Evidence, IssueCode, Stage
 from vte.ocr import ocr_text, value_in_text
 
@@ -111,12 +118,19 @@ def best_doc(
     return doc_id, ext
 
 
+def _has_value(f: ExtractedField) -> bool:
+    return bool(f.value and f.value.strip())
+
+
 def extraction_checks(
-    extractions: dict[str, Extraction], attempts: dict[str, int]
+    extractions: dict[str, Extraction], attempts: dict[str, int], country: str | None = None
 ) -> list[CheckResult]:
+    """One check per document type (latest document) and per unidentified document. A reading
+    with no fields, an empty key field (KEY_FIELDS_BY_TYPE) or a low-confidence field goes to
+    staff review; the checks that compare those fields would otherwise skip as ok."""
     rule = (
-        "Fields read from the document must be confirmed by OCR and have confidence "
-        f">= {CONFIDENCE_THRESHOLD}; otherwise they go to staff review."
+        "The document's key fields must be read, confirmed by OCR and have confidence "
+        f">= {CONFIDENCE_THRESHOLD}; otherwise the document goes to staff review."
     )
     targets: list[tuple[str, str, Extraction]] = []
     for dt in sorted({e.doc_type for e in extractions.values()} - {DocType.UNKNOWN},
@@ -142,14 +156,27 @@ def extraction_checks(
                 "Document type could not be identified", rule,
                 [Evidence(document_id=doc_id, document_type=dt)], deps))
             continue
-        low = [(n, f) for n, f in ext.fields.items()
-               if f.value and f.confidence < CONFIDENCE_THRESHOLD]
-        if low:
+        allowed = FIELDS_BY_TYPE.get(dt, [])
+        if not any(_has_value(f) for n, f in ext.fields.items() if n in allowed):
             results.append(make_result(
                 cid, Stage.extraction, IssueCode.LOW_CONFIDENCE,
-                "Low confidence on: " + ", ".join(n for n, _ in low), rule,
-                [Evidence(document_id=doc_id, document_type=dt, field=n,
-                          extracted_value=f.value, confidence=f.confidence) for n, f in low],
+                "No fields could be read from the document", rule,
+                [Evidence(document_id=doc_id, document_type=dt)], deps))
+            continue
+        missing = missing_key_fields(dt, ext.fields, country)
+        low = [(n, f) for n, f in ext.fields.items()
+               if _has_value(f) and f.confidence < CONFIDENCE_THRESHOLD]
+        if missing or low:  # one staff-review result per document, naming both problems
+            parts = []
+            if missing:
+                parts.append("Could not read: " + ", ".join(field_label(n) for n in missing))
+            if low:
+                parts.append("Low confidence on: " + ", ".join(field_label(n) for n, _ in low))
+            results.append(make_result(
+                cid, Stage.extraction, IssueCode.LOW_CONFIDENCE, "; ".join(parts), rule,
+                [Evidence(document_id=doc_id, document_type=dt, field=n) for n in missing]
+                + [Evidence(document_id=doc_id, document_type=dt, field=n,
+                            extracted_value=f.value, confidence=f.confidence) for n, f in low],
                 deps))
         else:
             results.append(make_result(

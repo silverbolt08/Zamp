@@ -93,3 +93,29 @@ async def test_rate_limited_event_carries_seconds_and_reason(api, pg, monkeypatc
     waits = [(s, p) for t, s, p in events if t == "rate_limited"]
     assert len(waits) == 4
     assert all(s == "intake" and p == {"seconds": 4, "reason": "rate_limit"} for s, p in waits)
+
+
+async def test_unread_address_proof_sends_run_to_staff_not_approved(api, pg, monkeypatch):
+    """R30: a weak reader returns the utility bill as UNKNOWN with free-form fields; OCR makes it
+    an address proof with nothing read. The run must go to staff review, never auto-approve."""
+    from vte.llm import load_truth_index
+    from vte.llm.fake import FakeProvider
+    from vte.llm.schemas import ExtractedField, Extraction
+    from vte.models import DocType
+
+    class Weak(FakeProvider):
+        async def extract(self, doc):
+            ext = await super().extract(doc)
+            if ext.doc_type != DocType.ADDRESS_PROOF:
+                return ext
+            return Extraction(doc_type=DocType.UNKNOWN, fields={
+                "Bill Date": ExtractedField(value="07/11/2026", confidence=0.99)})
+
+    monkeypatch.setattr(nodes, "get_provider",
+                        lambda on_wait=None: Weak(load_truth_index()))
+    run_id = await _run_hp(api)
+    detail = (await api.get(f"/api/runs/{run_id}")).json()
+    assert detail["status"] == "PENDING_STAFF"
+    check = detail["checks"]["extract.ADDRESS_PROOF"]
+    assert check["outcome"] == "staff_review"
+    assert check["summary"] == "No fields could be read from the document"
