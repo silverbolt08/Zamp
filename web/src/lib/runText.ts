@@ -93,6 +93,11 @@ export function formatDuration(ms: number): string {
   return `${m} min ${s} s`
 }
 
+export function wholeSeconds(ms: number): string {
+  const total = Math.floor(ms / 1000)
+  return total < 60 ? `${total} s` : `${Math.floor(total / 60)} min ${total % 60} s`
+}
+
 export function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' })
 }

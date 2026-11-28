@@ -98,7 +98,8 @@ async def test_hp_ends_approved_with_all_checks(api, pg):
         "ADDRESS_PROOF", "BANK_PROOF", "GST_CERTIFICATE", "PAN_CARD"]
 
     events = await _events(pg, run_id)
-    skeleton = [(t, s) for t, s, _ in events if t != "check_result"]
+    skeleton = [(t, s) for t, s, _ in events
+                if t != "check_result" and not t.startswith("document_read")]
     expected = [("run_started", None)]
     for stage in STAGES:
         expected.append(("stage_started", stage))

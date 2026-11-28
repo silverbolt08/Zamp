@@ -4,6 +4,8 @@ import type {
   CheckResult,
   CheckStatus,
   Decision,
+  DocumentReadPayload,
+  DocumentReadStartedPayload,
   RunDetail,
   RunEvent,
   RunEventType,
@@ -15,6 +17,22 @@ import { STAGES } from '../lib/runText'
 export type ConnectionState = 'connecting' | 'live' | 'reconnecting' | 'closed'
 
 export type StageState = 'pending' | 'running' | CheckStatus | 'not_run'
+
+/** One document the intake stage reads: 'reading' until its document_read event arrives. */
+export interface DocumentProgress {
+  documentId: string
+  filename: string
+  index: number
+  total: number
+  status: 'reading' | 'read'
+  /** When reading began (ISO time), for the elapsed counter. */
+  startedAt: string
+  docType: string | null
+  fieldsRead: number
+  lowConfidence: number
+  durationMs: number | null
+  note: DocumentReadPayload['note']
+}
 
 export interface StageView {
   stage: Stage
@@ -30,6 +48,10 @@ export interface StageView {
   checks: CheckResult[]
   /** Seconds the stage is waiting out a rate limit, while it is still running. */
   rateLimitedSeconds: number | null
+  /** Intake only: the documents seen so far this attempt, in reading order. */
+  documents: DocumentProgress[]
+  /** Intake only: how many documents this attempt reads (0 until the first one starts). */
+  documentTotal: number
   /** Decision stage only: the outcome, so it reads "Approved" rather than "Passed". */
   outcome: Decision['status'] | null
 }
@@ -46,6 +68,8 @@ const EVENT_TYPES: RunEventType[] = [
   'resumed',
   'staff_decided',
   'rate_limited',
+  'document_read_started',
+  'document_read',
   'error',
   'run_finished',
 ]
@@ -65,6 +89,8 @@ export function deriveStages(events: RunEvent[], finished: boolean): Record<Stag
       summary: null,
       checks: [],
       rateLimitedSeconds: null,
+      documents: [],
+      documentTotal: 0,
       outcome: null,
     }
   }
@@ -75,7 +101,14 @@ export function deriveStages(events: RunEvent[], finished: boolean): Record<Stag
     switch (ev.type) {
       case 'stage_started':
         if (v) {
-          Object.assign(v, { state: 'running', durationMs: null, summary: null, rateLimitedSeconds: null })
+          Object.assign(v, {
+            state: 'running',
+            durationMs: null,
+            summary: null,
+            rateLimitedSeconds: null,
+            documents: [],
+            documentTotal: 0,
+          })
           v.startedAt = ev.created_at
         }
         break
@@ -98,6 +131,45 @@ export function deriveStages(events: RunEvent[], finished: boolean): Record<Stag
       case 'rate_limited':
         if (v) v.rateLimitedSeconds = Number(ev.payload.seconds) || null
         break
+      case 'document_read_started': {
+        if (!v) break
+        const p = ev.payload as unknown as DocumentReadStartedPayload
+        v.documentTotal = p.total
+        v.documents = [
+          ...v.documents.filter((d) => d.documentId !== p.document_id),
+          {
+            documentId: p.document_id,
+            filename: p.filename,
+            index: p.index,
+            total: p.total,
+            status: 'reading',
+            startedAt: ev.created_at,
+            docType: null,
+            fieldsRead: 0,
+            lowConfidence: 0,
+            durationMs: null,
+            note: null,
+          },
+        ]
+        break
+      }
+      case 'document_read': {
+        if (!v) break
+        const p = ev.payload as unknown as DocumentReadPayload
+        const done = {
+          status: 'read' as const,
+          docType: p.doc_type,
+          fieldsRead: p.fields_read,
+          lowConfidence: p.low_confidence,
+          durationMs: p.duration_ms,
+          note: p.note,
+        }
+        v.documentTotal = p.total
+        v.documents = v.documents.some((d) => d.documentId === p.document_id)
+          ? v.documents.map((d) => (d.documentId === p.document_id ? { ...d, ...done } : d))
+          : [...v.documents, { documentId: p.document_id, filename: p.filename, index: p.index, total: p.total, startedAt: ev.created_at, ...done }]
+        break
+      }
       case 'error':
         stopped = true
         if (v) Object.assign(v, { state: 'fail', summary: String(ev.payload.message ?? 'An error stopped this stage') })

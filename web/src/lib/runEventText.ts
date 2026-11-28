@@ -1,5 +1,5 @@
 import type { CheckStatus, Decision, RunEvent } from '../api/types'
-import { STAGE_LABEL, formatDuration, plainText } from './runText'
+import { STAGE_LABEL, docTypeLabel, formatDuration, plainText } from './runText'
 
 const STATUS_WORD: Record<CheckStatus, string> = { pass: 'passed', warn: 'needs review', fail: 'failed' }
 
@@ -40,6 +40,8 @@ export function describeEvent(ev: RunEvent): string | null {
       return 'Staff recorded a decision'
     case 'rate_limited':
       return `Waited ${String(p.seconds ?? '')} s for the document reader (usage limit)`
+    case 'document_read':
+      return `Read ${String(p.filename)} — ${docTypeLabel(String(p.doc_type))}`
     case 'error':
       return `Error${stage ? ` in ${stage}` : ''}: ${String(p.message ?? 'unknown')}`
     case 'run_finished':

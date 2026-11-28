@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError, api } from '../api/client'
 import type { CheckResult, RunDetail } from '../api/types'
@@ -31,7 +31,11 @@ function ConnectionBadge({ state }: { state: ConnectionState }) {
 function RunView({ runId }: { runId: string }) {
   const [detail, setDetail] = useState<RunDetail | null>(null)
   const [loadError, setLoadError] = useState<{ notFound: boolean } | null>(null)
+  const [refreshFailed, setRefreshFailed] = useState(false)
+  const [retry, setRetry] = useState(0)
   const [openCheckId, setOpenCheckId] = useState<string | null>(null)
+  const detailLoaded = useRef(false)
+  const retryTimer = useRef<number | undefined>(undefined)
   const { events, stages, decision: liveDecision, finished, connection } = useRunEvents(runId)
 
   // Initial load, then once more when a decision arrives and when the run finishes.
@@ -41,14 +45,25 @@ function RunView({ runId }: { runId: string }) {
     api
       .get<RunDetail>(`/api/runs/${encodeURIComponent(runId)}`, ctl.signal)
       .then((d) => {
+        detailLoaded.current = true
         setDetail(d)
         setLoadError(null)
+        setRefreshFailed(false)
       })
       .catch((e) => {
-        if (!ctl.signal.aborted) setLoadError({ notFound: e instanceof ApiError && e.status === 404 })
+        if (ctl.signal.aborted) return
+        // Once the page has loaded, a failed refresh must not replace it: keep the current view,
+        // say so, and try once more shortly. The full-page error is only for "no detail yet".
+        if (detailLoaded.current) {
+          setRefreshFailed(true)
+          if (retry === 0) retryTimer.current = window.setTimeout(() => setRetry(1), 3000)
+        } else {
+          setLoadError({ notFound: e instanceof ApiError && e.status === 404 })
+        }
       })
     return () => ctl.abort()
-  }, [runId, decisionCount, finished])
+  }, [runId, decisionCount, finished, retry])
+  useEffect(() => () => window.clearTimeout(retryTimer.current), [])
 
   // Latest result per check: the stored detail, overlaid by anything newer from the stream.
   const checks = useMemo(() => {
@@ -72,7 +87,7 @@ function RunView({ runId }: { runId: string }) {
 
   const errorEvent = events.findLast((e) => e.type === 'error')
 
-  if (loadError) {
+  if (loadError && !detail) {
     return (
       <div className="max-w-prose">
         <h1 className="text-3xl font-bold">{loadError.notFound ? 'Run not found' : 'Could not load this run'}</h1>
@@ -110,6 +125,12 @@ function RunView({ runId }: { runId: string }) {
         </div>
         {!finished && <ConnectionBadge state={connection} />}
       </div>
+
+      {refreshFailed && (
+        <p role="status" className="mt-4 border-l-4 border-warn bg-warn-soft px-3 py-2 text-sm font-semibold">
+          Couldn’t refresh — retrying
+        </p>
+      )}
 
       <p className="sr-only" aria-live="polite">
         {announcement}

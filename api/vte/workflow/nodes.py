@@ -8,7 +8,8 @@ from uuid import UUID
 
 from vte.checks.consistency import consistency_checks
 from vte.checks.format_checks import format_checks
-from vte.checks.intake import extract_document, extraction_checks, intake_checks
+from vte.checks.intake import (
+    CONFIDENCE_THRESHOLD, extract_document, extraction_checks, intake_checks)
 from vte.db import repo
 from vte.db.pool import get_pool
 from vte.decision import decide
@@ -116,6 +117,14 @@ async def _load_extractions(run_id: UUID) -> tuple[dict[str, Extraction], dict[s
     return exts, {str(doc_id): attempt for doc_id, attempt, _ in rows}
 
 
+def _read_note(ext: Extraction) -> str | None:
+    notes = ext.raw_notes or ""
+    for note in ("llm_unavailable", "ocr_unavailable"):
+        if note in notes:
+            return note
+    return None
+
+
 async def intake_node(state: RunState) -> dict:
     run_id, attempt = UUID(state["run_id"]), state["attempt"]
 
@@ -127,14 +136,23 @@ async def intake_node(state: RunState) -> dict:
             docs = await repo.get_documents(conn, run_id)
             read = {doc_id for doc_id, _, _ in await repo.get_extractions(conn, run_id)}
         provider = get_provider(on_wait=on_wait)
-        for doc in docs:
-            if doc.attempt != attempt or doc.id in read:
-                continue
+        todo = [d for d in docs if d.attempt == attempt and d.id not in read]
+        for index, doc in enumerate(todo, start=1):
+            ident = {"document_id": str(doc.id), "filename": doc.filename,
+                     "index": index, "total": len(todo)}
+            await bus.emit(state["run_id"], "document_read_started", Stage.intake, ident)
+            t0 = time.monotonic()
             ext = await extract_document(provider, doc)  # no connection held while reading
             async with get_pool().connection() as conn, conn.transaction():
                 await repo.save_extraction(conn, run_id, doc.id, attempt,
                                            ext.model_dump(mode="json"))
                 await repo.set_document_type(conn, doc.id, ext.doc_type)
+            await bus.emit(state["run_id"], "document_read", Stage.intake, {
+                **ident, "doc_type": ext.doc_type.value,
+                "fields_read": sum(bool(f.value) for f in ext.fields.values()),
+                "low_confidence": sum(bool(f.value) and f.confidence < CONFIDENCE_THRESHOLD
+                                      for f in ext.fields.values()),
+                "duration_ms": _ms_since(t0), "note": _read_note(ext)})
         exts, _ = await _load_extractions(run_id)
         return intake_checks(state["submission"], exts)
 

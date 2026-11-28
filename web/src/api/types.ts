@@ -96,6 +96,8 @@ export type RunEventType =
   | 'resumed'
   | 'staff_decided'
   | 'rate_limited'
+  | 'document_read_started'
+  | 'document_read'
   | 'error'
   | 'run_finished'
 
@@ -113,6 +115,23 @@ export interface StageFinishedPayload {
   status: CheckStatus
   duration_ms: number
   summary: string
+}
+
+/** document_read_started (index is 1-based; total = documents read in this attempt). */
+export interface DocumentReadStartedPayload {
+  document_id: string
+  filename: string
+  index: number
+  total: number
+}
+
+/** document_read: what one document turned out to be. `note` says why a read was weak. */
+export interface DocumentReadPayload extends DocumentReadStartedPayload {
+  doc_type: string
+  fields_read: number
+  low_confidence: number
+  duration_ms: number
+  note: 'llm_unavailable' | 'ocr_unavailable' | null
 }
 
 export type ComponentHealth = 'ok' | 'down'

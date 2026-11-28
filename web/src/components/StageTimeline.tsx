@@ -1,8 +1,10 @@
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import type { CheckResult, Stage } from '../api/types'
 import type { StageState, StageView } from '../hooks/useRunEvents'
-import { STAGES, formatDuration, plainText } from '../lib/runText'
+import { useElapsed } from '../hooks/useElapsed'
+import { STAGES, formatDuration, plainText, wholeSeconds } from '../lib/runText'
 import { CheckRow } from './CheckRow'
+import { DocumentProgress } from './DocumentProgress'
 import type { IconKind } from './StatusIcon'
 import { StatusIcon } from './StatusIcon'
 
@@ -41,22 +43,6 @@ function look(v: StageView): Look {
   return states[v.state]
 }
 
-/** Seconds since `since`, ticking once a second; null when not running. */
-function useElapsed(since: string | null): number | null {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    if (!since) return
-    const t = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(t)
-  }, [since])
-  return since ? Math.max(0, now - Date.parse(since)) : null
-}
-
-function wholeSeconds(ms: number): string {
-  const total = Math.floor(ms / 1000)
-  return total < 60 ? `${total} s` : `${Math.floor(total / 60)} min ${total % 60} s`
-}
-
 const RANK = { fail: 0, warn: 1, pass: 2 } as const
 
 /** Failed and needs-review checks first, otherwise in the order they reported. */
@@ -84,10 +70,13 @@ function StageItem({
   const muted = view.state === 'not_run' || view.state === 'pending'
   const count = view.checks.length
   const elapsed = useElapsed(view.state === 'running' ? view.startedAt : null)
+  const reading = view.documents.find((d) => d.status === 'reading')
   const summary =
     view.state === 'running' && view.rateLimitedSeconds
       ? `Waiting ${view.rateLimitedSeconds} s for the document reader (usage limit), then continuing`
-      : view.summary && plainText(view.summary)
+      : view.state === 'running' && reading
+        ? `Reading document ${reading.index} of ${reading.total}…`
+        : view.summary && plainText(view.summary)
 
   const body = (
     <>
@@ -141,6 +130,8 @@ function StageItem({
         ) : (
           <div className="py-1.5">{body}</div>
         )}
+
+        <DocumentProgress documents={view.documents} total={view.documentTotal} stageRunning={view.state === 'running'} />
 
         {count > 0 && open && (
           <ul id={listId} className="mt-2 divide-y divide-line border-y border-line">
