@@ -252,20 +252,25 @@ function clip(s: string, max = 44): string {
   return s.length <= max ? s : `${s.slice(0, max - 1).trimEnd()}…`
 }
 
-/** `narrow`: unshared identifiers show only their type, so a phone-width canvas stays legible. */
+/** `narrow`: values are clipped shorter, so a phone-width canvas stays legible. */
 function elements(m: Model, t: Tokens, narrow: boolean): cytoscape.ElementDefinition[] {
   const out: cytoscape.ElementDefinition[] = []
   const tone = { fail: t.fail, warn: t.warn, pass: t.ink } as const
   const soft = { fail: t.failSoft, warn: t.warnSoft, pass: t.page } as const
   if (m.subject) {
-    out.push({ data: { id: m.subject.id, caption: `${m.subject.display}\nThis vendor`, role: 'subject', level: 3 } })
+    // The node stays neutral (one red vendor, not two); a decided status is written under it.
+    const decided =
+      m.subject.status === 'REJECTED' || m.subject.status === 'APPROVED'
+        ? `${narrow ? '\n' : ' · '}${vendorStatus(m.subject).label}`
+        : ''
+    out.push({ data: { id: m.subject.id, caption: `${m.subject.display}\nThis vendor${decided}`, role: 'subject', level: 3 } })
   }
   m.identifiers.forEach((n, i) => {
     const s = m.shared.get(n.id)
     out.push({
       data: {
         id: n.id,
-        caption: narrow && !s ? identifierText(n) : `${identifierText(n)}\n${clip(n.display)}`,
+        caption: `${identifierText(n)}\n${clip(n.display, narrow ? 24 : 44)}`,
         role: s ? 'shared' : 'ident',
         level: 2.4 - i * 0.001,
         ...(s && { fg: tone[s], bg: soft[s] }),
@@ -303,7 +308,7 @@ function elements(m: Model, t: Tokens, narrow: boolean): cytoscape.ElementDefini
   return out
 }
 
-function stylesheet(t: Tokens, font: string): cytoscape.StylesheetJson {
+function stylesheet(t: Tokens, font: string, narrow: boolean): cytoscape.StylesheetJson {
   return [
     {
       selector: 'core',
@@ -314,19 +319,21 @@ function stylesheet(t: Tokens, font: string): cytoscape.StylesheetJson {
       style: {
         label: 'data(caption)',
         'font-family': font,
-        'font-size': 13,
+        'font-size': narrow ? 14 : 13,
         'line-height': 1.3,
         color: t.ink,
         'text-valign': 'bottom',
         'text-halign': 'center',
         'text-margin-y': 7,
         'text-wrap': 'wrap',
-        'text-max-width': '150px',
+        'text-max-width': narrow ? '112px' : '150px',
         'text-background-color': t.page,
         'text-background-opacity': 0.92,
         'text-background-padding': '2px',
         'text-background-shape': 'roundrectangle',
         'overlay-opacity': 0,
+        // Labels take taps too, so a small dot has a usable target.
+        'text-events': 'yes',
         'border-style': 'solid',
       },
     },
@@ -338,8 +345,9 @@ function stylesheet(t: Tokens, font: string): cytoscape.StylesheetJson {
         height: 44,
         'background-color': t.ink,
         'border-width': 0,
-        'font-size': 14,
+        'font-size': narrow ? 15 : 14,
         'font-weight': 'bold',
+        'text-max-width': narrow ? '150px' : '190px',
       },
     },
     {
@@ -355,8 +363,9 @@ function stylesheet(t: Tokens, font: string): cytoscape.StylesheetJson {
         'background-width': '70%',
         'background-height': '70%',
         color: 'data(fg)',
-        'font-size': 14,
+        'font-size': narrow ? 15 : 14,
         'font-weight': 'bold',
+        'text-max-width': narrow ? '150px' : '190px',
       },
     },
     {
@@ -382,7 +391,7 @@ function stylesheet(t: Tokens, font: string): cytoscape.StylesheetJson {
         'border-width': 2,
         'border-color': t.lineStrong,
         color: t.inkMuted,
-        'font-size': 12,
+        'font-size': narrow ? 13 : 12,
       },
     },
     {
@@ -431,13 +440,13 @@ function GraphCanvas({ model, picked, onPick }: { model: Model; picked: string |
       const cy = cytoscape({
         container: el,
         elements: elements(model, t, narrow),
-        style: stylesheet(t, getComputedStyle(document.body).fontFamily),
+        style: stylesheet(t, getComputedStyle(document.body).fontFamily, narrow),
         layout: {
           name: 'concentric',
           concentric: (n: cytoscape.NodeSingular) => Number(n.data('level')),
           levelWidth: () => 0.5,
           startAngle: narrow ? Math.PI / 2 : 0,
-          minNodeSpacing: narrow ? 70 : 76,
+          minNodeSpacing: narrow ? 80 : 76,
           animate: false,
           fit: true,
           padding: PADDING,
@@ -470,7 +479,7 @@ function GraphCanvas({ model, picked, onPick }: { model: Model; picked: string |
       cyRef.current?.destroy()
       cyRef.current = null
     }
-    // onPick is a state setter (stable); the canvas is rebuilt only when the model changes.
+    // Rebuilt only when the model changes; the onPick captured here is the one for this model.
   }, [model]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -547,7 +556,9 @@ export function GraphPanel({
 }) {
   const [load, setLoad] = useState<Load>({ state: 'loading' })
   const [attempt, setAttempt] = useState(0)
-  const [picked, setPicked] = useState<string | null>(null)
+  // A pick belongs to one model: when the canvas is rebuilt for a new model, the pick (and
+  // the info box) clear with it instead of describing a node that is no longer highlighted.
+  const [pick, setPick] = useState<{ model: Model; id: string } | null>(null)
 
   useEffect(() => {
     const ctl = new AbortController()
@@ -623,6 +634,7 @@ export function GraphPanel({
 
   const worst = model.rows.reduce<CheckStatus>((w, r) => (RANK[r.status] < RANK[w] ? r.status : w), 'pass')
   const linked = model.shared.size > 0
+  const picked = pick?.model === model ? pick.id : null
   const info = picked ? describe(model, picked) : ''
 
   return (
@@ -635,7 +647,7 @@ export function GraphPanel({
       </p>
 
       <div className="relative mt-3 -ml-12 border border-line bg-page sm:ml-0">
-        <GraphCanvas model={model} picked={picked} onPick={setPicked} />
+        <GraphCanvas model={model} picked={picked} onPick={(id) => setPick(id ? { model, id } : null)} />
         <p aria-live="polite" className="min-h-[3.25rem] border-t border-line bg-ground px-3 py-2 text-sm">
           {info || (
             <span className="text-ink-muted">
