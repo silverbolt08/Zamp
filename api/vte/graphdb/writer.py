@@ -123,20 +123,32 @@ async def set_vendor_status(driver: AsyncDriver, dataset: str, key: str, status:
 
 
 async def seed(driver: AsyncDriver, dataset: str) -> int:
-    """Replace the dataset with the known seed vendors; returns how many were loaded."""
+    """Replace the dataset with the known seed vendors in ONE transaction (all or nothing);
+    returns how many were loaded."""
     from synth.scenarios import SEED_VENDORS
 
-    await driver.execute_query("MATCH (n {dataset: $dataset}) DETACH DELETE n", dataset=dataset)
-    for sv in SEED_VENDORS:
-        await upsert_vendor(driver, dataset, sv.submission(), None, sv.status)
-    return len(SEED_VENDORS)
+    prepared = [(vendor_key(sv.submission()), sv.name, sv.status, identifiers(sv.submission()))
+                for sv in SEED_VENDORS]
+
+    async def work(tx: AsyncManagedTransaction) -> None:
+        await tx.run("MATCH (n {dataset: $dataset}) DETACH DELETE n", dataset=dataset)
+        for key, name, status, ids in prepared:
+            await _upsert_tx(tx, dataset, key, name, None, status, ids)
+
+    async with driver.session() as session:
+        await session.execute_write(work)
+    return len(prepared)
 
 
 async def seed_if_empty(driver: AsyncDriver, dataset: str) -> bool:
-    """Seed only when the dataset has no vendors; returns whether it seeded."""
+    """Seed when the dataset lacks the full seed set (empty, or a partial/stale seed);
+    returns whether it seeded."""
+    from synth.scenarios import SEED_VENDORS
+
     recs, _, _ = await driver.execute_query(
-        "MATCH (v:Vendor {dataset: $dataset}) RETURN count(v)", dataset=dataset)
-    if recs[0][0]:
+        "MATCH (v:Vendor {dataset: $dataset}) WHERE v.run_id IS NULL RETURN count(v)",
+        dataset=dataset)
+    if recs[0][0] == len(SEED_VENDORS):
         return False
     await seed(driver, dataset)
     return True

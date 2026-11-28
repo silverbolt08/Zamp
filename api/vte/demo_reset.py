@@ -2,9 +2,9 @@
 extractions, check results, events, messages, portal tokens and vendor replies) and rebuild the
 Neo4j demo graph from the seed vendors. `eval` runs are never touched.
 """
+from neo4j import AsyncDriver
 from psycopg_pool import AsyncConnectionPool
 
-from vte.graphdb.client import ensure_constraints, make_driver
 from vte.graphdb.writer import seed
 
 # Every table holding rows keyed by runs.id; all declare ON DELETE CASCADE (vte/db/schema.sql).
@@ -26,11 +26,6 @@ async def reset_demo(pool: AsyncConnectionPool) -> dict[str, int]:
     return counts
 
 
-async def reseed_graph() -> int:
+async def reseed_graph(driver: AsyncDriver) -> int:
     """Rebuild the Neo4j demo dataset from the seed vendors; returns how many were seeded."""
-    driver = make_driver()
-    try:
-        await ensure_constraints(driver)
-        return await seed(driver, "demo")
-    finally:
-        await driver.close()
+    return await seed(driver, "demo")

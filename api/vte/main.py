@@ -21,6 +21,7 @@ if sys.platform == "win32":
 
 
 STARTUP_TIMEOUT_S = 5
+SEED_TIMEOUT_S = 30
 
 
 async def _safely(label: str, coro) -> None:
@@ -59,11 +60,17 @@ async def lifespan(app: FastAPI):
     try:
         async with asyncio.timeout(STARTUP_TIMEOUT_S):
             await ensure_constraints(driver)
-            await seed_if_empty(driver, "demo")
         app.state.driver = driver
     except Exception:
         log.exception("Neo4j unavailable at startup; continuing (health will report down)")
         await _safely("close driver", driver.close())
+    if app.state.driver is not None:
+        # A seed failure must not disable the graph: keep the driver, log, carry on.
+        try:
+            async with asyncio.timeout(SEED_TIMEOUT_S):
+                await seed_if_empty(driver, "demo")
+        except Exception:
+            log.exception("Seeding the demo vendor graph failed; continuing without seed data")
     try:
         yield
     finally:

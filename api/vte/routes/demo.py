@@ -61,8 +61,9 @@ async def run_scenario(
 async def reset(request: Request) -> dict[str, int]:
     """Delete demo runs and rebuild the demo graph from the seed vendors."""
     pool = pool_or_503(request)
-    if getattr(request.app.state, "driver", None) is None:
+    driver = getattr(request.app.state, "driver", None)
+    if driver is None:
         raise HTTPException(503, "The vendor graph (Neo4j) is not available.")
     counts = await reset_demo(pool)
-    seeded = await reseed_graph()
+    seeded = await reseed_graph(driver)
     return {"deleted_runs": counts["runs"], "seeded_vendors": seeded}

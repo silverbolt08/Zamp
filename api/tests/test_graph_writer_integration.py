@@ -121,3 +121,29 @@ def test_demo_reset_503_without_graph(client):
     client.app.state.pool = object()
     client.app.state.driver = None
     assert client.post("/api/demo/reset").status_code == 503
+
+
+async def test_e1_shares_bank_node_with_seeded_apex(neo):
+    from synth.scenarios import SEED_VENDORS
+
+    apex = next(v for v in SEED_VENDORS if v.name == "Apex Global Traders")
+    await seed(neo, DS)
+    sub = {**SUB, "bank_account": apex.identifiers.bank_account, "ifsc": apex.identifiers.ifsc}
+    await upsert_vendor(neo, DS, sub, "r-e1", "UNDER_REVIEW")
+    recs, _, _ = await neo.execute_query(
+        "MATCH (b:BankAccount {dataset:'test'})<-[:PAYS_TO]-(v:Vendor) "
+        "WITH b, collect(v.name) AS names WHERE size(names) = 2 RETURN count(b), names")
+    assert recs[0][0] == 1
+    assert "Apex Global Traders" in recs[0][1] and "Kaveri Spices Pvt Ltd" in recs[0][1]
+
+
+async def test_seed_if_empty_repairs_partial_seed(neo):
+    from synth.scenarios import SEED_VENDORS
+
+    await seed(neo, DS)
+    await neo.execute_query(
+        "MATCH (v:Vendor {dataset:'test', status:'REJECTED'}) WITH v LIMIT 1 DETACH DELETE v")
+    assert await seed_if_empty(neo, DS) is True
+    assert await _count(neo, "MATCH (v:Vendor {dataset:'test'}) RETURN count(v)") == len(
+        SEED_VENDORS)
+    assert await seed_if_empty(neo, DS) is False
