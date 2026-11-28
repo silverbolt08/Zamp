@@ -31,39 +31,46 @@ function ConnectionBadge({ state }: { state: ConnectionState }) {
 function RunView({ runId }: { runId: string }) {
   const [detail, setDetail] = useState<RunDetail | null>(null)
   const [loadError, setLoadError] = useState<{ notFound: boolean } | null>(null)
-  const [refreshFailed, setRefreshFailed] = useState(false)
-  const [retry, setRetry] = useState(0)
+  const [refreshFailed, setRefreshFailed] = useState<'retrying' | 'stale' | null>(null)
   const [openCheckId, setOpenCheckId] = useState<string | null>(null)
   const detailLoaded = useRef(false)
-  const retryTimer = useRef<number | undefined>(undefined)
   const { events, stages, decision: liveDecision, finished, connection } = useRunEvents(runId)
 
   // Initial load, then once more when a decision arrives and when the run finishes.
   const decisionCount = events.filter((e) => e.type === 'decision').length
   useEffect(() => {
     const ctl = new AbortController()
-    api
-      .get<RunDetail>(`/api/runs/${encodeURIComponent(runId)}`, ctl.signal)
-      .then((d) => {
-        detailLoaded.current = true
-        setDetail(d)
-        setLoadError(null)
-        setRefreshFailed(false)
-      })
-      .catch((e) => {
-        if (ctl.signal.aborted) return
-        // Once the page has loaded, a failed refresh must not replace it: keep the current view,
-        // say so, and try once more shortly. The full-page error is only for "no detail yet".
-        if (detailLoaded.current) {
-          setRefreshFailed(true)
-          if (retry === 0) retryTimer.current = window.setTimeout(() => setRetry(1), 3000)
-        } else {
-          setLoadError({ notFound: e instanceof ApiError && e.status === 404 })
-        }
-      })
-    return () => ctl.abort()
-  }, [runId, decisionCount, finished, retry])
-  useEffect(() => () => window.clearTimeout(retryTimer.current), [])
+    let timer: number | undefined
+    const load = (isRetry: boolean) => {
+      api
+        .get<RunDetail>(`/api/runs/${encodeURIComponent(runId)}`, ctl.signal)
+        .then((d) => {
+          detailLoaded.current = true
+          setDetail(d)
+          setLoadError(null)
+          setRefreshFailed(null)
+        })
+        .catch((e) => {
+          if (ctl.signal.aborted) return
+          // Once the page has loaded, a failed refresh must not replace it: keep the current view
+          // and say so. Each refresh gets one retry after 3 s (cancelled if a newer refresh
+          // starts); the full-page error is only for "no detail yet".
+          if (!detailLoaded.current) {
+            setLoadError({ notFound: e instanceof ApiError && e.status === 404 })
+          } else if (isRetry) {
+            setRefreshFailed('stale')
+          } else {
+            setRefreshFailed('retrying')
+            timer = window.setTimeout(() => load(true), 3000)
+          }
+        })
+    }
+    load(false)
+    return () => {
+      ctl.abort()
+      window.clearTimeout(timer)
+    }
+  }, [runId, decisionCount, finished])
 
   // Latest result per check: the stored detail, overlaid by anything newer from the stream.
   const checks = useMemo(() => {
@@ -128,7 +135,7 @@ function RunView({ runId }: { runId: string }) {
 
       {refreshFailed && (
         <p role="status" className="mt-4 border-l-4 border-warn bg-warn-soft px-3 py-2 text-sm font-semibold">
-          Couldn’t refresh — retrying
+          {refreshFailed === 'retrying' ? 'Couldn’t refresh — retrying' : 'Couldn’t refresh — showing the last loaded view'}
         </p>
       )}
 

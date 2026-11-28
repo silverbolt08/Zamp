@@ -74,8 +74,8 @@ function StageItem({
   const summary =
     view.state === 'running' && view.rateLimitedSeconds
       ? `Waiting ${view.rateLimitedSeconds} s for the document reader (usage limit), then continuing`
-      : view.state === 'running' && reading
-        ? `Reading document ${reading.index} of ${reading.total}…`
+      : view.state === 'running' && view.documentTotal > 0
+        ? `Reading document ${reading ? reading.index : Math.min(view.documents.length + 1, view.documentTotal)} of ${view.documentTotal}…`
         : view.summary && plainText(view.summary)
 
   const body = (
