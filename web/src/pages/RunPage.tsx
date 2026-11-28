@@ -1,11 +1,171 @@
-import { useParams } from 'react-router-dom'
-import { PageHeading } from '../components/PageHeading'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { ApiError, api } from '../api/client'
+import type { CheckResult, RunDetail } from '../api/types'
+import { DecisionBanner } from '../components/DecisionBanner'
+import { EvidencePanel } from '../components/EvidencePanel'
+import { RiskBreakdown } from '../components/RiskBreakdown'
+import { RunLog } from '../components/RunLog'
+import { StageTimeline } from '../components/StageTimeline'
+import type { ConnectionState } from '../hooks/useRunEvents'
+import { useRunEvents } from '../hooks/useRunEvents'
+import { describeEvent } from '../lib/runEventText'
+import { formatDateTime } from '../lib/runText'
 
+function ConnectionBadge({ state }: { state: ConnectionState }) {
+  const looks: Record<ConnectionState, { label: string; dot: string }> = {
+    connecting: { label: 'Connecting…', dot: 'bg-line-strong' },
+    live: { label: 'Live', dot: 'bg-pass animate-pulse' },
+    reconnecting: { label: 'Reconnecting…', dot: 'bg-warn' },
+    closed: { label: 'Disconnected. Reload the page to try again.', dot: 'bg-fail' },
+  }
+  const l = looks[state]
+  return (
+    <p className="flex items-center gap-2 text-sm font-semibold text-ink-muted">
+      <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${l.dot}`} />
+      {l.label}
+    </p>
+  )
+}
+
+function RunView({ runId }: { runId: string }) {
+  const [detail, setDetail] = useState<RunDetail | null>(null)
+  const [loadError, setLoadError] = useState<{ notFound: boolean } | null>(null)
+  const [openCheckId, setOpenCheckId] = useState<string | null>(null)
+  const { events, stages, decision: liveDecision, finished, connection } = useRunEvents(runId)
+
+  // Initial load, then once more when a decision arrives and when the run finishes.
+  const decisionCount = events.filter((e) => e.type === 'decision').length
+  useEffect(() => {
+    const ctl = new AbortController()
+    api
+      .get<RunDetail>(`/api/runs/${encodeURIComponent(runId)}`, ctl.signal)
+      .then((d) => {
+        setDetail(d)
+        setLoadError(null)
+      })
+      .catch((e) => {
+        if (!ctl.signal.aborted) setLoadError({ notFound: e instanceof ApiError && e.status === 404 })
+      })
+    return () => ctl.abort()
+  }, [runId, decisionCount, finished])
+
+  // Latest result per check: the stored detail, overlaid by anything newer from the stream.
+  const checks = useMemo(() => {
+    const out: Record<string, CheckResult> = { ...(detail?.checks ?? {}) }
+    for (const v of Object.values(stages)) for (const c of v.checks) out[c.check_id] = c
+    return out
+  }, [detail, stages])
+
+  const decision = liveDecision ?? detail?.decision ?? null
+  const openCheck = openCheckId ? (checks[openCheckId] ?? null) : null
+  const onOpenCheck = (c: CheckResult) => setOpenCheckId(c.check_id)
+
+  const announcement = useMemo(() => {
+    for (let i = events.length - 1; i >= 0; i--) {
+      const ev = events[i]
+      const text = ev.type === 'stage_finished' || ev.type === 'decision' ? describeEvent(ev) : null
+      if (text) return text
+    }
+    return ''
+  }, [events])
+
+  const errorEvent = events.findLast((e) => e.type === 'error')
+
+  if (loadError) {
+    return (
+      <div className="max-w-prose">
+        <h1 className="text-3xl font-bold">{loadError.notFound ? 'Run not found' : 'Could not load this run'}</h1>
+        <p className="mt-3 text-lg text-ink-muted">
+          {loadError.notFound
+            ? 'There is no vendor check with this link. It may have been reset.'
+            : 'The server could not be reached. Check that the backend is running, then reload the page.'}
+        </p>
+        <p className="mt-6">
+          <Link to="/" className="font-semibold text-brand underline">
+            Back to Submit
+          </Link>
+        </p>
+      </div>
+    )
+  }
+
+  const sub = detail?.submission ?? {}
+  const name = String(sub.company_name || sub.legal_name || 'Vendor check')
+
+  return (
+    <div className="max-w-4xl">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-ink-muted">Vendor check</p>
+          <h1 className="text-3xl font-bold">{detail ? name : 'Loading…'}</h1>
+          {detail && (
+            <p className="mt-1 text-ink-muted">
+              {typeof sub.legal_name === 'string' && sub.legal_name !== name && <>{sub.legal_name} · </>}
+              Submitted {formatDateTime(detail.created_at)} · {detail.documents.length}{' '}
+              {detail.documents.length === 1 ? 'document' : 'documents'}
+              {detail.scenario_id && <> · Demo scenario {detail.scenario_id}</>}
+            </p>
+          )}
+        </div>
+        {!finished && <ConnectionBadge state={connection} />}
+      </div>
+
+      <p className="sr-only" aria-live="polite">
+        {announcement}
+      </p>
+
+      <div className="mt-8">
+        {decision ? (
+          <DecisionBanner decision={decision} checks={checks} onOpenCheck={onOpenCheck} />
+        ) : errorEvent ? (
+          <section className="border-l-8 border-fail bg-fail-soft px-5 py-4">
+            <h2 className="text-xl font-bold text-fail">Stopped by an error</h2>
+            <p className="mt-1">{String(errorEvent.payload.message ?? 'The run could not finish.')}</p>
+          </section>
+        ) : (
+          <section className="border border-dashed border-line-strong px-5 py-4">
+            <h2 className="font-bold">{finished ? 'No decision was made' : 'Checking in progress'}</h2>
+            <p className="text-ink-muted">
+              {finished
+                ? 'The run ended before it reached a decision.'
+                : 'Each stage below completes in turn. The decision appears here when the checks are done.'}
+            </p>
+          </section>
+        )}
+      </div>
+
+      <section aria-labelledby="stages-title" className="mt-10">
+        <h2 id="stages-title" className="text-xl font-bold">
+          {finished ? 'What was checked' : 'What is being checked'}
+        </h2>
+        <p className="text-ink-muted">Open a stage to see its checks, then open a check to see its evidence.</p>
+        <StageTimeline stages={stages} onOpenCheck={onOpenCheck} />
+      </section>
+
+      {decision && (
+        <div className="mt-10">
+          <RiskBreakdown decision={decision} checks={checks} />
+        </div>
+      )}
+
+      <div className="mt-10">
+        <RunLog events={events} />
+      </div>
+
+      <EvidencePanel
+        runId={runId}
+        check={openCheck}
+        documents={detail?.documents ?? []}
+        onClose={() => setOpenCheckId(null)}
+      />
+    </div>
+  )
+}
+
+/** /runs/:id — the live view while the run streams, and its record once finished. */
 export function RunPage() {
   const { id } = useParams<{ id: string }>()
-  return (
-    <PageHeading title="Vendor check">
-      Run {id}. Each check, its evidence and the decision appear here live in Phase 3.
-    </PageHeading>
-  )
+  if (!id) return null
+  return <RunView key={id} runId={id} />
 }

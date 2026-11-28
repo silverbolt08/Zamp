@@ -57,12 +57,62 @@ export interface Decision {
   risk_breakdown: [string, number][]
 }
 
+export interface DocumentMeta {
+  id: string
+  filename: string
+  mime: string
+  size_bytes: number
+  doc_type: string | null
+  source: string
+  attempt: number
+}
+
 export interface RunDetail {
   id: string
+  dataset: string
+  scenario_id: string | null
   status: RunStatus
   submission: Record<string, unknown>
   checks: Record<string, CheckResult>
   decision: Decision | null
+  human_decision: Record<string, unknown> | null
+  risk_score: number | null
+  documents: DocumentMeta[]
+  created_at: string
+  updated_at: string
+  pending_since: string | null
+  decided_at: string | null
+}
+
+export type RunEventType =
+  | 'run_started'
+  | 'stage_started'
+  | 'check_result'
+  | 'stage_finished'
+  | 'decision'
+  | 'message_sent'
+  | 'paused'
+  | 'vendor_replied'
+  | 'resumed'
+  | 'staff_decided'
+  | 'rate_limited'
+  | 'error'
+  | 'run_finished'
+
+/** One frame of GET /api/runs/{id}/events. `payload` depends on `type` (see useRunEvents). */
+export interface RunEvent {
+  id: number
+  run_id: string
+  type: RunEventType
+  stage: Stage | null
+  payload: Record<string, unknown>
+  created_at: string
+}
+
+export interface StageFinishedPayload {
+  status: CheckStatus
+  duration_ms: number
+  summary: string
 }
 
 export type ComponentHealth = 'ok' | 'down'
