@@ -8,6 +8,7 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 from vte.db.pool import apply_schema, close_pool, get_pool, make_checkpointer_pool
 from vte.graphdb.client import close_driver, ensure_constraints, get_driver
+from vte.graphdb.writer import seed_if_empty
 from vte.routes import demo, health, runs
 from vte.workflow import runner
 from vte.workflow.build import build_graph
@@ -58,6 +59,7 @@ async def lifespan(app: FastAPI):
     try:
         async with asyncio.timeout(STARTUP_TIMEOUT_S):
             await ensure_constraints(driver)
+            await seed_if_empty(driver, "demo")
         app.state.driver = driver
     except Exception:
         log.exception("Neo4j unavailable at startup; continuing (health will report down)")

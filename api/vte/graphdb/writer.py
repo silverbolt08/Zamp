@@ -1,0 +1,142 @@
+"""Write vendors and their identifiers to the Neo4j vendor graph, and seed known vendors."""
+import re
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from functools import lru_cache
+from pathlib import Path
+
+from neo4j import AsyncDriver, AsyncManagedTransaction
+
+from vte.checks.formats import norm_id
+from vte.checks.names import normalise_company
+from vte.identity import vendor_key
+
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+
+# Fixed internal allow-list: identifier label -> relationship type from Vendor.
+REL_TYPES = {"BankAccount": "PAYS_TO", "PAN": "HAS_PAN", "GSTIN": "HAS_GSTIN",
+             "Address": "REGISTERED_AT", "Phone": "REACHABLE_AT", "EmailDomain": "USES_DOMAIN",
+             "Signatory": "SIGNED_BY"}
+
+
+@dataclass(frozen=True)
+class Identifier:
+    label: str
+    value: str
+    display: str
+    registered_agent: bool = False
+
+
+@lru_cache
+def _free_mail_domains() -> frozenset[str]:
+    lines = (DATA_DIR / "free_mail_domains.txt").read_text(encoding="utf-8").splitlines()
+    return frozenset(x.strip().lower() for x in lines if x.strip())
+
+
+@lru_cache
+def _registered_agent_addresses() -> frozenset[str]:
+    lines = (DATA_DIR / "registered_agent_addresses.txt").read_text(encoding="utf-8").splitlines()
+    return frozenset(x.strip() for x in lines if x.strip())
+
+
+def _s(submission: dict, field: str) -> str:
+    v = submission.get(field)
+    return v.strip() if isinstance(v, str) else ""
+
+
+def identifiers(submission: dict) -> list[Identifier]:
+    """The linkable identifiers present in a submission (empty ones are skipped)."""
+    out: list[Identifier] = []
+    iban, account, ifsc = norm_id(_s(submission, "iban")), norm_id(_s(submission, "bank_account")), \
+        norm_id(_s(submission, "ifsc"))
+    if iban:
+        out.append(Identifier("BankAccount", iban, "****" + iban[-4:]))
+    elif account:
+        out.append(Identifier("BankAccount", f"{ifsc}:{account}", "****" + account[-4:]))
+    for label, field in (("PAN", "pan"), ("GSTIN", "gstin")):
+        raw = _s(submission, field)
+        if norm_id(raw):
+            out.append(Identifier(label, norm_id(raw), raw))
+    address, pincode = _s(submission, "address"), norm_id(_s(submission, "pincode"))
+    if normalise_company(address):
+        value = f"{normalise_company(address)}|{pincode}"
+        out.append(Identifier("Address", value, address,
+                              registered_agent=value in _registered_agent_addresses()))
+    phone = _s(submission, "phone")
+    digits = re.sub(r"\D", "", phone)
+    if digits:
+        out.append(Identifier("Phone", digits[-10:], phone))
+    email = _s(submission, "email")
+    domain = email.rsplit("@", 1)[1].strip().lower() if "@" in email else ""
+    if domain and domain not in _free_mail_domains():
+        out.append(Identifier("EmailDomain", domain, domain))
+    signatory = _s(submission, "signatory_name")
+    if normalise_company(signatory):
+        out.append(Identifier("Signatory", normalise_company(signatory), signatory))
+    return out
+
+
+async def _upsert_tx(tx: AsyncManagedTransaction, dataset: str, key: str, name: str,
+                     run_id: str | None, status: str, ids: list[Identifier]) -> None:
+    now = datetime.now(UTC).isoformat()
+    await tx.run(
+        "MERGE (v:Vendor {dataset: $dataset, key: $key}) "
+        "SET v.name = $name, v.status = $status, v.run_id = $run_id, v.updated_at = $now",
+        dataset=dataset, key=key, name=name, status=status, run_id=run_id, now=now)
+    for ident in ids:
+        rel = REL_TYPES[ident.label]  # allow-listed; never user input
+        extra = ("SET n.masked = $display " if ident.label == "BankAccount" else
+                 "SET n.registered_agent = $agent " if ident.label == "Address" else "")
+        await tx.run(
+            f"MATCH (v:Vendor {{dataset: $dataset, key: $key}}) "
+            f"MERGE (n:{ident.label} {{dataset: $dataset, value: $value}}) "
+            f"{extra}"
+            f"MERGE (v)-[:{rel}]->(n)",
+            dataset=dataset, key=key, value=ident.value, display=ident.display,
+            agent=ident.registered_agent)
+    # Detach identifiers this vendor no longer has, then drop any left orphaned.
+    await tx.run(
+        "MATCH (v:Vendor {dataset: $dataset, key: $key})-[r]->(n) "
+        "WHERE n.dataset = $dataset AND NOT (labels(n)[0] + '|' + n.value) IN $keep "
+        "DELETE r WITH DISTINCT n WHERE NOT (n)--() DELETE n",
+        dataset=dataset, key=key, keep=[f"{i.label}|{i.value}" for i in ids])
+
+
+async def upsert_vendor(driver: AsyncDriver, dataset: str, submission: dict,
+                        run_id: str | None, status: str) -> str:
+    """Create or update the vendor and its identifier links; returns the vendor key."""
+    key = vendor_key(submission)
+    if key is None:
+        raise ValueError("submission has neither a tax id nor a legal name")
+    name = _s(submission, "legal_name") or _s(submission, "company_name")
+    ids = identifiers(submission)
+    async with driver.session() as session:
+        await session.execute_write(_upsert_tx, dataset, key, name, run_id, status, ids)
+    return key
+
+
+async def set_vendor_status(driver: AsyncDriver, dataset: str, key: str, status: str) -> None:
+    await driver.execute_query(
+        "MATCH (v:Vendor {dataset: $dataset, key: $key}) "
+        "SET v.status = $status, v.updated_at = $now",
+        dataset=dataset, key=key, status=status, now=datetime.now(UTC).isoformat())
+
+
+async def seed(driver: AsyncDriver, dataset: str) -> int:
+    """Replace the dataset with the known seed vendors; returns how many were loaded."""
+    from synth.scenarios import SEED_VENDORS
+
+    await driver.execute_query("MATCH (n {dataset: $dataset}) DETACH DELETE n", dataset=dataset)
+    for sv in SEED_VENDORS:
+        await upsert_vendor(driver, dataset, sv.submission(), None, sv.status)
+    return len(SEED_VENDORS)
+
+
+async def seed_if_empty(driver: AsyncDriver, dataset: str) -> bool:
+    """Seed only when the dataset has no vendors; returns whether it seeded."""
+    recs, _, _ = await driver.execute_query(
+        "MATCH (v:Vendor {dataset: $dataset}) RETURN count(v)", dataset=dataset)
+    if recs[0][0]:
+        return False
+    await seed(driver, dataset)
+    return True

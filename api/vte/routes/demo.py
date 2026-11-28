@@ -5,6 +5,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
 
+from scripts.reset_demo import reseed_graph, reset_demo
 from vte.routes.runs import create_and_start, pool_or_503
 from vte.routes.uploads import validate_upload
 
@@ -54,3 +55,14 @@ async def run_scenario(
     run_id = await create_and_start(pool, submission, uploads, scenario_id=scenario_id,
                                     as_of=as_of.isoformat() if as_of else None)
     return {"run_id": str(run_id)}
+
+
+@router.post("/demo/reset")
+async def reset(request: Request) -> dict[str, int]:
+    """Delete demo runs and rebuild the demo graph from the seed vendors."""
+    pool = pool_or_503(request)
+    if getattr(request.app.state, "driver", None) is None:
+        raise HTTPException(503, "The vendor graph (Neo4j) is not available.")
+    counts = await reset_demo(pool)
+    seeded = await reseed_graph()
+    return {"deleted_runs": counts["runs"], "seeded_vendors": seeded}
