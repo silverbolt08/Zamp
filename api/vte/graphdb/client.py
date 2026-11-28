@@ -7,6 +7,7 @@ from vte.config import get_settings
 log = logging.getLogger(__name__)
 
 _driver: AsyncDriver | None = None
+_available: AsyncDriver | None = None  # set by the lifespan once Neo4j answered
 
 IDENTIFIER_LABELS = ("BankAccount", "PAN", "GSTIN", "Address", "Phone", "EmailDomain", "Signatory")
 
@@ -24,8 +25,26 @@ def get_driver() -> AsyncDriver:
     return _driver
 
 
+def set_available(driver: AsyncDriver | None) -> None:
+    """Called by the app lifespan: the driver workflow nodes may use, or None if Neo4j is down."""
+    global _available
+    _available = driver
+
+
+def available_driver() -> AsyncDriver | None:
+    """The process driver if Neo4j was reachable at startup, else None (nodes never open their
+    own driver)."""
+    return _available
+
+
+def graph_dataset(dataset: str) -> str:
+    """The Neo4j dataset a run's dataset maps to (suffixed in tests)."""
+    return f"{dataset}{get_settings().graph_dataset_suffix}"
+
+
 async def close_driver() -> None:
     global _driver
+    set_available(None)
     if _driver is not None:
         await _driver.close()
         _driver = None

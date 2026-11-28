@@ -14,11 +14,11 @@ from vte.workflow.nodes import should_run, stage_outcome
 
 HP = Path(__file__).resolve().parent.parent / "synth_out" / "scenarios" / "HP"
 AS_OF = "2026-11-27"  # synth build date: HP's address proof is fresh on this day
-STAGES = ["intake", "extraction", "format", "consistency", "decision"]
+STAGES = ["intake", "extraction", "format", "consistency", "graph", "decision"]
 
 
 @pytest.fixture
-async def api(pg):
+async def api(pg, neo):  # neo: empties demo__test; the lifespan reseeds it
     app = create_app()
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)
@@ -89,7 +89,7 @@ async def test_hp_ends_approved_with_all_checks(api, pg):
     assert detail["decided_at"] is not None and detail["pending_since"] is None
     checks = detail["checks"]
     assert {c["stage"] for c in checks.values()} == {"intake", "extraction", "format",
-                                                     "consistency"}
+                                                     "consistency", "graph"}
     assert all(c["outcome"] == "ok" for c in checks.values()), {
         k: c["summary"] for k, c in checks.items() if c["outcome"] != "ok"}
     assert detail["decision"]["status"] == "APPROVED" and detail["risk_score"] == 0
@@ -120,8 +120,9 @@ async def test_hp_ends_approved_with_all_checks(api, pg):
 
 
 @pytest.mark.parametrize("scenario, expected", [
-    ("HP", "APPROVED"), ("E2A", "APPROVED"), ("E2B", "PENDING_VENDOR"), ("E3", "PENDING_VENDOR"),
-])  # E1/E4 need the graph and integrity stages from later phases
+    ("HP", "APPROVED"), ("E1", "REJECTED"), ("E2A", "APPROVED"), ("E2B", "PENDING_VENDOR"),
+    ("E3", "PENDING_VENDOR"),
+])  # E4 needs the integrity stage from a later phase
 async def test_demo_scenario_first_decision_matches_ground_truth(api, pg, scenario, expected):
     resp = await api.post(f"/api/demo/scenarios/{scenario}/run", params={"as_of": AS_OF})
     assert resp.status_code == 202, resp.text

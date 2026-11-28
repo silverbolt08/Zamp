@@ -5,6 +5,7 @@ Neo4j demo graph from the seed vendors. `eval` runs are never touched.
 from neo4j import AsyncDriver
 from psycopg_pool import AsyncConnectionPool
 
+from vte.graphdb.client import graph_dataset
 from vte.graphdb.writer import seed
 
 # Every table holding rows keyed by runs.id; all declare ON DELETE CASCADE (vte/db/schema.sql).
@@ -28,4 +29,4 @@ async def reset_demo(pool: AsyncConnectionPool) -> dict[str, int]:
 
 async def reseed_graph(driver: AsyncDriver) -> int:
     """Rebuild the Neo4j demo dataset from the seed vendors; returns how many were seeded."""
-    return await seed(driver, "demo")
+    return await seed(driver, graph_dataset("demo"))

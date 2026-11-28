@@ -9,6 +9,7 @@ from vte.workflow.nodes import (
     decision_node,
     extraction_node,
     format_node,
+    graph_node,
     intake_node,
 )
 from vte.workflow.state import RunState
@@ -18,6 +19,7 @@ STAGE_NODES: list[tuple[Stage, NodeFn]] = [
     (Stage.extraction, extraction_node),
     (Stage.format, format_node),
     (Stage.consistency, consistency_node),
+    (Stage.graph, graph_node),  # later stages go before graph: it stays last
     (Stage.decision, decision_node),
 ]
 

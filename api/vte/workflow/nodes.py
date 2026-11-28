@@ -1,19 +1,25 @@
 """Stage nodes: each emits stage_started, computes its checks, saves + emits each one, then
 emits stage_finished. Check results, extractions and documents live in Postgres, not state."""
+import asyncio
 import logging
 import time
 from collections.abc import Awaitable, Callable, Iterable
 from datetime import date
 from uuid import UUID
 
+from vte.checks.catalog import make_result
 from vte.checks.consistency import consistency_checks
 from vte.checks.format_checks import format_checks
+from vte.checks.graph_check import GRAPH_TIMEOUT_S, graph_changed, graph_stage_checks
 from vte.checks.intake import (
     CONFIDENCE_THRESHOLD, extract_document, extraction_checks, intake_checks)
 from vte.db import repo
 from vte.db.pool import get_pool
 from vte.decision import decide
 from vte.events import bus
+from vte.graphdb.client import available_driver, graph_dataset
+from vte.graphdb.writer import set_vendor_status
+from vte.identity import vendor_key
 from vte.llm import get_provider
 from vte.llm.schemas import Extraction
 from vte.models import CheckResult, Outcome, Stage
@@ -187,6 +193,50 @@ async def consistency_node(state: RunState) -> dict:
     return {}
 
 
+_SUPERSEDED = "No longer present in the latest graph check"
+
+
+def _superseded(check_id: str) -> CheckResult:
+    return make_result(check_id, Stage.graph, None, _SUPERSEDED,
+                       "Links are re-read from the graph on every graph check.", [], ["graph"])
+
+
+async def graph_node(state: RunState) -> dict:
+    """Upsert the vendor into the relationship graph and check its shared identifiers."""
+    run_id = UUID(state["run_id"])
+    changed = graph_changed(state.get("changed"))
+
+    async def compute() -> list[CheckResult]:
+        async with get_pool().connection() as conn:
+            prior = {k: c for k, c in (await repo.current_checks(conn, run_id)).items()
+                     if c.stage is Stage.graph}
+        if not should_run(["graph"], changed):
+            return list(prior.values())  # nothing the graph depends on changed: keep results
+        results = await graph_stage_checks(available_driver(), graph_dataset(state["dataset"]),
+                                           state["submission"], state["run_id"])
+        # Link check ids are per linked vendor: one that disappeared must not stay current
+        # (nor keep counting towards the risk score).
+        fresh = {r.check_id for r in results}
+        return results + [_superseded(k) for k, c in sorted(prior.items())
+                          if k not in fresh and c.summary != _SUPERSEDED]
+
+    await _run_stage({**state, "changed": changed}, Stage.graph, compute)
+    return {}
+
+
+async def _write_vendor_status(state: RunState, status: str) -> None:
+    """Store the run's decision as the vendor's graph status; failures are logged only."""
+    driver, key = available_driver(), vendor_key(state["submission"])
+    if driver is None or key is None:
+        return
+    try:
+        async with asyncio.timeout(GRAPH_TIMEOUT_S):
+            await set_vendor_status(driver, graph_dataset(state["dataset"]), key, status)
+    except Exception:
+        log.exception("could not write status %s for run %s to the vendor graph",
+                      status, state["run_id"])
+
+
 def _decision_summary(status: str, n_reasons: int) -> str:
     items = f"{n_reasons} item{'' if n_reasons == 1 else 's'}"
     return {
@@ -211,6 +261,7 @@ async def decision_node(state: RunState) -> dict:
             await repo.save_decision(conn, run_id, decision)
             await repo.set_status(conn, run_id, decision.status, pending=pending,
                                   decided=not pending)
+        await _write_vendor_status(state, decision.status)
         out["decision"] = decision.model_dump(mode="json")
         await bus.emit(state["run_id"], "decision", Stage.decision, out["decision"])
         return (_DECISION_STAGE_STATUS[decision.status],

@@ -7,7 +7,13 @@ from fastapi import FastAPI
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 from vte.db.pool import apply_schema, close_pool, get_pool, make_checkpointer_pool
-from vte.graphdb.client import close_driver, ensure_constraints, get_driver
+from vte.graphdb.client import (
+    close_driver,
+    ensure_constraints,
+    get_driver,
+    graph_dataset,
+    set_available,
+)
 from vte.graphdb.writer import seed_if_empty
 from vte.routes import demo, health, runs
 from vte.workflow import runner
@@ -61,6 +67,7 @@ async def lifespan(app: FastAPI):
         async with asyncio.timeout(STARTUP_TIMEOUT_S):
             await ensure_constraints(driver)
         app.state.driver = driver
+        set_available(driver)
     except Exception:
         log.exception("Neo4j unavailable at startup; continuing (health will report down)")
         await _safely("close driver", driver.close())
@@ -68,7 +75,7 @@ async def lifespan(app: FastAPI):
         # A seed failure must not disable the graph: keep the driver, log, carry on.
         try:
             async with asyncio.timeout(SEED_TIMEOUT_S):
-                await seed_if_empty(driver, "demo")
+                await seed_if_empty(driver, graph_dataset("demo"))
         except Exception:
             log.exception("Seeding the demo vendor graph failed; continuing without seed data")
     try:

@@ -15,7 +15,7 @@ AS_OF = "2026-11-27"
 
 
 @pytest.fixture
-async def api(pg):
+async def api(pg, neo):  # neo: empties demo__test; the lifespan reseeds it
     app = create_app()
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)

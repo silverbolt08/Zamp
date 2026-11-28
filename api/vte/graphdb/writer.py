@@ -85,11 +85,13 @@ async def _upsert_tx(tx: AsyncManagedTransaction, dataset: str, key: str, name: 
         dataset=dataset, key=key, name=name, status=status, run_id=run_id, now=now)
     for ident in ids:
         rel = REL_TYPES[ident.label]  # allow-listed; never user input
+        # display is safe to show (bank accounts are masked); the latest writer's wins.
         extra = ("SET n.masked = $display " if ident.label == "BankAccount" else
                  "SET n.registered_agent = $agent " if ident.label == "Address" else "")
         await tx.run(
             f"MATCH (v:Vendor {{dataset: $dataset, key: $key}}) "
             f"MERGE (n:{ident.label} {{dataset: $dataset, value: $value}}) "
+            f"SET n.display = $display "
             f"{extra}"
             f"MERGE (v)-[:{rel}]->(n)",
             dataset=dataset, key=key, value=ident.value, display=ident.display,

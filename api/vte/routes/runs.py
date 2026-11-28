@@ -1,5 +1,7 @@
 """Run submission and staff-facing run read APIs."""
+import asyncio
 import json
+import logging
 import re
 from typing import Annotated
 from urllib.parse import quote
@@ -7,17 +9,22 @@ from uuid import UUID
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.encoders import jsonable_encoder
+from neo4j.exceptions import DriverError, Neo4jError
 from psycopg_pool import AsyncConnectionPool
 from sse_starlette.sse import EventSourceResponse
 
 from vte.db import repo
 from vte.events import bus
+from vte.graphdb.client import graph_dataset
+from vte.graphdb.queries import subgraph
 from vte.identity import vendor_key
 from vte.models import RunDetail, RunStatus, RunSummary
 from vte.routes.uploads import UPLOAD_ROUTE_LIMITS, Upload, read_uploads
 from vte.workflow import runner
 
+log = logging.getLogger(__name__)
 router = APIRouter()
+GRAPH_TIMEOUT_S = 10
 
 
 def pool_or_503(request: Request) -> AsyncConnectionPool:
@@ -79,6 +86,28 @@ async def get_run(request: Request, run_id: UUID) -> RunDetail:
             return await repo.get_run_detail(conn, run_id)
         except LookupError:
             raise HTTPException(404, "Run not found.") from None
+
+
+@router.get("/runs/{run_id}/graph")
+async def get_run_graph(request: Request, run_id: UUID) -> dict:
+    """The run's vendor, its identifiers and the vendors sharing them (1 hop), with paths."""
+    pool = pool_or_503(request)
+    driver = getattr(request.app.state, "driver", None)
+    if driver is None:
+        raise HTTPException(503, "The vendor graph (Neo4j) is not available.")
+    async with pool.connection() as conn:
+        run = await repo.get_run(conn, run_id)
+    if run is None:
+        raise HTTPException(404, "Run not found.")
+    key = vendor_key(run["submission"])
+    if key is None:
+        return {"nodes": [], "edges": [], "paths": []}
+    try:
+        async with asyncio.timeout(GRAPH_TIMEOUT_S):
+            return await subgraph(driver, graph_dataset(run["dataset"]), key)
+    except (Neo4jError, DriverError, OSError, TimeoutError):
+        log.exception("reading the vendor graph for run %s failed", run_id)
+        raise HTTPException(503, "The vendor graph (Neo4j) is not available.") from None
 
 
 def _content_disposition(filename: str) -> str:

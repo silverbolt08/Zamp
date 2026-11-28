@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     email_to_override: str | None = None
     public_base_url: str = "http://localhost:5173"
     portal_token_ttl_days: int = 14
+    # Appended to a run's dataset wherever the workflow touches Neo4j (tests use "__test" so
+    # they never write into the real demo graph).
+    graph_dataset_suffix: str = ""
 
 
 @lru_cache

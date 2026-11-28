@@ -10,6 +10,8 @@ from vte.config import get_settings
 os.environ["DATABASE_URL"] = os.environ.get(
     "TEST_DATABASE_URL", get_settings().database_url.rsplit("/", 1)[0] + "/vte_test"
 )
+# The workflow writes graph nodes to "<dataset>__test" (never the real demo graph).
+os.environ["GRAPH_DATASET_SUFFIX"] = "__test"
 get_settings.cache_clear()
 os.environ["LLM_PROVIDER"] = "fake"
 os.environ["EMAIL_PROVIDER"] = "console"
@@ -49,13 +51,19 @@ async def pg():
         await pool.close()
 
 
+_CLEAN_TEST_GRAPH = ("MATCH (n) WHERE n.dataset = 'test' OR n.dataset ENDS WITH '__test' "
+                     "DETACH DELETE n")
+
+
 @pytest.fixture
 async def neo():
+    """Neo4j driver; test datasets ("test", "*__test") are emptied before and after."""
     driver = make_driver()
     try:
         await ensure_constraints(driver)
+        await driver.execute_query(_CLEAN_TEST_GRAPH)
         yield driver
-        await driver.execute_query("MATCH (n {dataset: 'test'}) DETACH DELETE n")
+        await driver.execute_query(_CLEAN_TEST_GRAPH)
     finally:
         await driver.close()
 
