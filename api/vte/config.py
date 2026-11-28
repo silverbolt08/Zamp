@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash"
     # Asked straight away when the main model is busy, rate-limited or hangs; "" = none.
     gemini_fallback_model: str | None = "gemini-3.5-flash-lite"
+    # Each model's limit per call when a backup model is set; then the backup is asked.
+    gemini_model_timeout_s: int = 25
     demo_cache: Literal["off", "on", "record"] = "on"
     # A replayed (recorded) reading waits this long so demo progress visibly ticks.
     demo_cache_replay_delay_ms: int = 1500

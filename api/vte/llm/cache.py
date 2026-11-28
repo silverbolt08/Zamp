@@ -7,6 +7,7 @@ and is reported through `was_replayed()` so staff can see it was a recorded read
 """
 import asyncio
 import hashlib
+import logging
 import os
 import tempfile
 from pathlib import Path
@@ -17,6 +18,8 @@ from pydantic import BaseModel, ValidationError
 from vte.llm.base import LLMProvider
 from vte.llm.prompts import PROMPT_VERSION
 from vte.llm.schemas import DocumentInput, Extraction, WrittenMessage
+
+log = logging.getLogger(__name__)
 
 DEFAULT_CACHE_DIR = Path(__file__).resolve().parent.parent / "data" / "llm_cache"
 
@@ -50,7 +53,11 @@ class CachedProvider:
             return None
         try:
             return model.model_validate_json(path.read_text(encoding="utf-8"))
-        except (ValidationError, OSError):
+        except (ValidationError, OSError) as e:
+            # Not fatal (the document is read live instead), but a demo with no key would
+            # silently fall to staff review, so say which file.
+            log.warning("demo cache file %s could not be used (%s); reading live",
+                        path, type(e).__name__)
             return None
 
     def _write(self, key: str, value: BaseModel) -> None:

@@ -1,5 +1,6 @@
 """Recorded demo cache: replay pacing, honest replay flags, and the six demo scenarios offline."""
 import asyncio
+import json
 from datetime import date
 
 import httpx
@@ -182,3 +183,46 @@ async def test_demo_scenarios_run_offline_with_cache(api, pg, scenario, expected
     assert all(p["replayed"] is True for p in reads), reads
     assert all(p["note"] != "llm_unavailable" for p in reads), reads
     assert all(p["model"] is None for p in reads)
+
+
+async def test_corrupt_cache_file_is_logged_and_read_live(tmp_path, caplog):
+    extract_cache_path("abc", tmp_path).write_text("{not json", encoding="utf-8")
+    inner = Inner()
+    with caplog.at_level("WARNING", logger="vte.llm.cache"):
+        await CachedProvider(inner, mode="on", cache_dir=tmp_path).extract(_doc("abc"))
+    assert inner.calls == 1
+    assert any("could not be used" in r.message and r.levelname == "WARNING"
+               for r in caplog.records)
+
+
+async def test_failed_record_keeps_the_existing_recording(tmp_path):
+    from vte.llm.base import LLMUnavailable
+
+    await CachedProvider(Inner(), mode="record", cache_dir=tmp_path).extract(_doc("abc"))
+    before = extract_cache_path("abc", tmp_path).read_text(encoding="utf-8")
+
+    class Down:
+        async def extract(self, doc):
+            raise LLMUnavailable("busy")
+
+    with pytest.raises(LLMUnavailable):
+        await CachedProvider(Down(), mode="record", cache_dir=tmp_path).extract(_doc("abc"))
+    assert extract_cache_path("abc", tmp_path).read_text(encoding="utf-8") == before
+
+
+def test_recorder_manifest_is_written_atomically(tmp_path, monkeypatch):
+    import scripts.record_demo_cache as rec
+
+    target = tmp_path / "recordings.json"
+    rec.write_manifest({"b": {"model": "m"}, "a": {"model": "n"}}, target)
+    assert list(json.loads(target.read_text("utf-8"))) == ["a", "b"]  # sorted
+    assert [p.name for p in tmp_path.iterdir()] == ["recordings.json"]  # no temp left behind
+
+    def boom(*a, **k):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(rec.os, "replace", boom)
+    with pytest.raises(OSError):
+        rec.write_manifest({"c": {}}, target)
+    assert list(json.loads(target.read_text("utf-8"))) == ["a", "b"]  # old file intact
+    assert [p.name for p in tmp_path.iterdir()] == ["recordings.json"]

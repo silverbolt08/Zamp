@@ -4,10 +4,11 @@ from collections.abc import Awaitable, Callable
 from vte.llm.base import LLMProvider, LLMUnavailable, RetryableLLMError, WaitReason
 from vte.llm.schemas import DocumentInput, Extraction, WrittenMessage
 
-# Outer bound per attempt. With a backup model, one attempt is the main model then the backup
-# (25 s each, see fallback.py), so this bound only catches a hang outside those two calls.
-# Worst case per document: 5 attempts x 50 s + 30 s back-off = 280 s with a backup model;
-# 5 x 60 s + 30 s = 330 s without one.
+# Outer bound per attempt, and its floor. With a backup model one attempt is the main model then
+# the backup (GEMINI_MODEL_TIMEOUT_S = t each, see fallback.py); the bound becomes
+# max(60, 2t + 10) so it only catches a hang outside those two calls.
+# Worst case per document: 5 attempts x 2t + 30 s back-off = 280 s at t = 25 (bounded by
+# 5 x max(60, 2t + 10) + 30 in any case); 5 x 60 s + 30 s = 330 s without a backup model.
 CALL_TIMEOUT_S = 60
 BACKOFF_S = (2, 4, 8, 16)
 
@@ -35,12 +36,13 @@ class RateLimited:
     ):
         self._inner = inner
         self._on_wait = on_wait
+        self.timeout_s = max(CALL_TIMEOUT_S, getattr(inner, "pair_timeout_s", 0))
 
     async def _call(self, fn: Callable[[], Awaitable]):
         async with _get_semaphore():
             for attempt in range(len(BACKOFF_S) + 1):
                 try:
-                    async with asyncio.timeout(CALL_TIMEOUT_S):
+                    async with asyncio.timeout(self.timeout_s):
                         return await fn()
                 except (RetryableLLMError, TimeoutError) as e:
                     if attempt == len(BACKOFF_S):

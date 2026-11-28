@@ -1,7 +1,7 @@
 """Backup model: when the main model is busy, rate-limited or hangs, ask a second model
 straight away instead of waiting out back-off on the first.
 
-Per call: the main model gets PER_MODEL_TIMEOUT_S; on a transient failure (429, 5xx, dropped
+Per call: the main model gets GEMINI_MODEL_TIMEOUT_S (default 25 s); on a transient failure (429, 5xx, dropped
 connection, timeout) or unparseable output, the backup model gets the same. The pair counts
 as ONE attempt for RateLimited's back-off, and it is retried only if at least one of the two
 failed transiently. A non-transient failure of the main model (bad request, no API key) is
@@ -16,7 +16,8 @@ from vte.llm.schemas import DocumentInput, Extraction, WrittenMessage
 
 log = logging.getLogger(__name__)
 
-PER_MODEL_TIMEOUT_S = 25.0
+# RateLimited's per-attempt bound covers both calls plus this margin (see pair_timeout_s).
+PAIR_MARGIN_S = 10
 
 
 def _reason(e: Exception) -> WaitReason:
@@ -38,13 +39,23 @@ def _name(provider) -> str:
 
 
 class FallbackProvider:
-    def __init__(self, primary, backup):
+    def __init__(self, primary, backup, timeout_s: float | None = None):
         self.primary = primary
         self.backup = backup
+        if timeout_s is None:
+            from vte.config import get_settings
+
+            timeout_s = get_settings().gemini_model_timeout_s
+        self.timeout_s = timeout_s
         self._answered: dict[str, str] = {}
 
+    @property
+    def pair_timeout_s(self) -> float:
+        """Longest one attempt (main model, then backup) can take, plus a margin."""
+        return 2 * self.timeout_s + PAIR_MARGIN_S
+
     async def _try(self, provider, fn: Callable[[object], Awaitable]):
-        async with asyncio.timeout(PER_MODEL_TIMEOUT_S):
+        async with asyncio.timeout(self.timeout_s):
             return await fn(provider)
 
     async def _call(self, fn: Callable[[object], Awaitable], what: str):

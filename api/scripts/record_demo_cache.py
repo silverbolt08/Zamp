@@ -22,8 +22,10 @@ import asyncio
 import hashlib
 import json
 import logging
+import os
 import re
 import sys
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -173,6 +175,7 @@ class Row:
     doc_type: str | None = None
     comparison: Comparison | None = None
     error: str | None = None
+    replaced: Comparison | None = None  # --force/--only: how the overwritten reading compared
 
 
 def _print_row(row: Row) -> None:
@@ -181,6 +184,10 @@ def _print_row(row: Row) -> None:
           f"{row.doc_type or '-'}", flush=True)
     if row.error:
         print(f"    error: {row.error}", flush=True)
+    if row.replaced is not None:
+        n = len(row.replaced.disagreements)
+        print(f"    replaced the previous recording ({n} disagreement{'s' * (n != 1)} "
+              "with the truth index)", flush=True)
     c = row.comparison
     if c:
         for line in c.disagreements:
@@ -191,6 +198,18 @@ def _print_row(row: Row) -> None:
             print(f"    unused     {line}", flush=True)
         if c.low_confidence:
             print(f"    low confidence: {', '.join(c.low_confidence)}", flush=True)
+
+
+def write_manifest(manifest: dict, path: Path = MANIFEST) -> None:
+    """Sorted pretty JSON, written to a temp file then swapped in (never half-written)."""
+    fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(dict(sorted(manifest.items())), indent=2) + "\n")
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
 
 
 async def record_extractions(docs: list[DemoDoc], force: bool) -> list[Row]:
@@ -208,6 +227,7 @@ async def record_extractions(docs: list[DemoDoc], force: bool) -> list[Row]:
             row = Row(d.label, "cached", model=recorded_by, doc_type=existing.doc_type.value,
                       comparison=compare(truth.get(d.doc.sha256), existing))
         else:
+            previous = cached_reading(d)  # only replaced once the new read succeeds
             t0 = time.monotonic()
             try:
                 ext = await recorder.extract(d.doc)  # record mode writes the reading
@@ -216,12 +236,13 @@ async def record_extractions(docs: list[DemoDoc], force: bool) -> list[Row]:
             else:
                 row = Row(d.label, "recorded", model=recorder.answered_by(d.doc.sha256),
                           seconds=time.monotonic() - t0, doc_type=ext.doc_type.value,
-                          comparison=compare(truth.get(d.doc.sha256), ext))
+                          comparison=compare(truth.get(d.doc.sha256), ext),
+                          replaced=(compare(truth.get(d.doc.sha256), previous)
+                                    if previous is not None else None))
                 manifest[extract_cache_path(d.doc.sha256).name] = {
                     "document": d.label, "sha256": d.doc.sha256, "model": row.model,
                     "seconds": round(row.seconds, 1), "recorded_at": _now()}
-                MANIFEST.write_text(json.dumps(dict(sorted(manifest.items())), indent=2) + "\n",
-                                    encoding="utf-8", newline="\n")
+                write_manifest(manifest)
         _print_row(row)
         rows.append(row)
     return rows

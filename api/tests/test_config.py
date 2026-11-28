@@ -15,6 +15,7 @@ def test_settings_defaults(monkeypatch):
     assert s.neo4j_password == "vte-dev-password"
     assert s.gemini_fallback_model == "gemini-3.5-flash-lite"
     assert s.demo_cache_replay_delay_ms == 1500
+    assert s.gemini_model_timeout_s == 25
 
 
 def test_empty_fallback_model_means_none(monkeypatch):

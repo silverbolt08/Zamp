@@ -38,7 +38,8 @@ def gemini_reader(settings: Settings | None = None) -> LLMProvider:
     backup = settings.gemini_fallback_model
     if not backup or backup == settings.gemini_model:
         return primary
-    return FallbackProvider(primary, GeminiProvider(model=backup))
+    return FallbackProvider(primary, GeminiProvider(model=backup),
+                            timeout_s=settings.gemini_model_timeout_s)
 
 
 def get_provider(on_wait: OnWait | None = None) -> LLMProvider:

@@ -6,7 +6,7 @@ import pytest
 from google.genai import errors
 
 from vte.config import get_settings
-from vte.llm import fallback, get_provider
+from vte.llm import get_provider
 from vte.llm.base import LLMUnavailable, RetryableLLMError, UnparseableOutput
 from vte.llm.fallback import FallbackProvider
 from vte.llm.gemini import GeminiProvider, _map_error
@@ -70,11 +70,11 @@ def waits(monkeypatch):
     return sleeps
 
 
-def _limited_pair(primary, backup, seen):
+def _limited_pair(primary, backup, seen, timeout_s=25):
     async def on_wait(seconds, reason):
         seen.append((seconds, reason))
 
-    return RateLimited(FallbackProvider(primary, backup), on_wait=on_wait)
+    return RateLimited(FallbackProvider(primary, backup, timeout_s=timeout_s), on_wait=on_wait)
 
 
 async def test_primary_busy_backup_answers_without_backoff(waits):
@@ -93,10 +93,9 @@ async def test_primary_answers_backup_not_called(waits):
     assert backup.calls == 0 and provider.answered_by("abc") == "main"
 
 
-async def test_primary_timeout_falls_back(waits, monkeypatch):
-    monkeypatch.setattr(fallback, "PER_MODEL_TIMEOUT_S", 0.05)
+async def test_primary_timeout_falls_back(waits):
     primary, backup, seen = Model("main", hang_s=5), Model("backup"), []
-    provider = _limited_pair(primary, backup, seen)
+    provider = _limited_pair(primary, backup, seen, timeout_s=0.05)
     await provider.extract(_doc())
     assert (primary.calls, backup.calls) == (1, 1)
     assert waits == [] and seen == []
@@ -118,10 +117,9 @@ async def test_both_rate_limited_reason_rate_limit(waits):
     assert seen == [(2, "rate_limit")]
 
 
-async def test_both_time_out_reason_timeout(waits, monkeypatch):
-    monkeypatch.setattr(fallback, "PER_MODEL_TIMEOUT_S", 0.05)
+async def test_both_time_out_reason_timeout(waits):
     primary, backup, seen = Model("main", hang_s=5), Model("backup", hang_s=5), []
-    await _limited_pair(primary, backup, seen).extract(_doc())
+    await _limited_pair(primary, backup, seen, timeout_s=0.05).extract(_doc())
     assert seen == [(2, "timeout")]
 
 
@@ -253,3 +251,23 @@ def test_gemini_errors_map_to_reasons():
 
 def test_retryable_error_default_reason():
     assert RetryableLLMError("x").reason == "server_busy"
+
+
+async def test_per_model_timeout_is_a_setting_and_outer_bound_covers_the_pair(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("GEMINI_MODEL_TIMEOUT_S", "40")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "backup-model")
+    get_settings.cache_clear()
+    try:
+        limited = get_provider()._inner
+        assert limited._inner.timeout_s == 40
+        assert limited.timeout_s == 90  # 2 x 40 s + 10 s margin, above the 60 s floor
+        monkeypatch.setenv("GEMINI_MODEL_TIMEOUT_S", "25")
+        get_settings.cache_clear()
+        assert get_provider()._inner.timeout_s == 60  # 2 x 25 + 10 = 60
+        monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "")
+        get_settings.cache_clear()
+        assert get_provider()._inner.timeout_s == 60  # one model: the old 60 s bound
+    finally:
+        get_settings.cache_clear()
