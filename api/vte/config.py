@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     neo4j_password: str = "vte-dev-password"
     llm_provider: Literal["gemini", "fake"] = "fake"
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash"
     demo_cache: Literal["off", "on", "record"] = "on"
     email_provider: Literal["resend", "console"] = "console"
     resend_api_key: str | None = None
