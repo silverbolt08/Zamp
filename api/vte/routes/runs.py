@@ -6,9 +6,12 @@ from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi.encoders import jsonable_encoder
 from psycopg_pool import AsyncConnectionPool
+from sse_starlette.sse import EventSourceResponse
 
 from vte.db import repo
+from vte.events import bus
 from vte.identity import vendor_key
 from vte.models import RunDetail, RunStatus, RunSummary
 from vte.routes.uploads import UPLOAD_ROUTE_LIMITS, Upload, read_uploads
@@ -91,3 +94,72 @@ async def get_document(request: Request, run_id: UUID, doc_id: UUID) -> Response
         raise HTTPException(404, "Document not found in this run.")
     return Response(content=doc.content, media_type=doc.mime,
                     headers={"Content-Disposition": _content_disposition(doc.filename)})
+
+
+_TERMINAL = {RunStatus.APPROVED, RunStatus.REJECTED, RunStatus.ERROR, RunStatus.INTERRUPTED}
+SSE_PING_SECONDS = 15
+
+
+def _last_event_id(request: Request) -> int:
+    """Resume point: the Last-Event-ID header wins over ?after=; anything invalid means 0."""
+    for raw in (request.headers.get("last-event-id"), request.query_params.get("after")):
+        if raw is not None:
+            try:
+                return max(int(raw), 0)
+            except ValueError:
+                return 0
+    return 0
+
+
+def _frame(row: dict) -> dict:
+    return {"id": str(row["id"]), "event": row["type"],
+            "data": json.dumps(jsonable_encoder(row))}
+
+
+@router.get("/runs/{run_id}/events")
+async def run_events(request: Request, run_id: UUID) -> EventSourceResponse:
+    """Server-Sent Events for one run: replay the stored events, then follow live.
+
+    Ordering assumption: run_events.id is a bigserial and each run has exactly one sequential
+    workflow task emitting its events, so ids are monotonic per run. Subscribing before the
+    replay can deliver an event twice (once from each); "skip any id <= last id sent" removes
+    that overlap without losing anything.
+    """
+    pool = pool_or_503(request)
+    async with pool.connection() as conn:
+        run = await repo.get_run(conn, run_id)
+    if run is None:
+        raise HTTPException(404, "Run not found.")
+    after = _last_event_id(request)
+    key = str(run_id)
+
+    async def stream():
+        q = bus.subscribe(key)  # first, so nothing emitted during the replay is missed
+        try:
+            # Sampled before the replay: if the run is already over, the replay is complete.
+            async with pool.connection() as conn:
+                row = await repo.get_run(conn, run_id)
+            over = (row is not None and row["status"] in {s.value for s in _TERMINAL}
+                    and not runner.is_active(key))
+            last = after
+            for ev in await bus.replay(key, after):
+                last = ev["id"]
+                yield _frame(ev)
+                if ev["type"] == "run_finished":
+                    return
+            if over:
+                return
+            while True:  # paused runs stay open until the client disconnects
+                ev = await q.get()
+                if ev["id"] <= last:
+                    continue
+                last = ev["id"]
+                yield _frame(ev)
+                if ev["type"] == "run_finished":
+                    return
+        finally:
+            bus.unsubscribe(key, q)
+
+    return EventSourceResponse(
+        stream(), ping=SSE_PING_SECONDS,
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
