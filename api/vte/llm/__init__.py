@@ -1,17 +1,16 @@
 import json
 import logging
-from collections.abc import Awaitable, Callable
 from functools import lru_cache
 from pathlib import Path
 
-from vte.config import get_settings
+from vte.config import Settings, get_settings
 from vte.llm.base import LLMProvider
 from vte.llm.cache import CachedProvider
 from vte.llm.fake import FakeProvider
-from vte.llm.limiter import RateLimited
+from vte.llm.limiter import OnWait, RateLimited
 from vte.llm.schemas import Extraction
 
-__all__ = ["get_provider", "load_truth_index"]
+__all__ = ["gemini_reader", "get_provider", "load_truth_index"]
 
 log = logging.getLogger(__name__)
 
@@ -28,14 +27,26 @@ def load_truth_index(path: Path = TRUTH_INDEX_PATH) -> dict[str, Extraction]:
     return {sha: Extraction.model_validate(ext) for sha, ext in raw.items()}
 
 
-def get_provider(
-    on_wait: Callable[[float], Awaitable[None]] | None = None,
-) -> LLMProvider:
+def gemini_reader(settings: Settings | None = None) -> LLMProvider:
+    """The configured Gemini model, paired with the backup model when one is set. Builds no
+    client and needs no key until the first call."""
+    from vte.llm.fallback import FallbackProvider
+    from vte.llm.gemini import GeminiProvider
+
+    settings = settings or get_settings()
+    primary = GeminiProvider(model=settings.gemini_model)
+    backup = settings.gemini_fallback_model
+    if not backup or backup == settings.gemini_model:
+        return primary
+    return FallbackProvider(primary, GeminiProvider(model=backup))
+
+
+def get_provider(on_wait: OnWait | None = None) -> LLMProvider:
+    """Cache -> one-at-a-time limiter with back-off -> reader (Gemini or the fake)."""
     settings = get_settings()
     if settings.llm_provider == "gemini":
-        from vte.llm.gemini import GeminiProvider
-
-        inner: LLMProvider = GeminiProvider()
+        inner = gemini_reader(settings)
     else:
         inner = FakeProvider(load_truth_index())
-    return CachedProvider(RateLimited(inner, on_wait=on_wait), mode=settings.demo_cache)
+    return CachedProvider(RateLimited(inner, on_wait=on_wait), mode=settings.demo_cache,
+                          replay_delay_ms=settings.demo_cache_replay_delay_ms)

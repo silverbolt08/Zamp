@@ -1,0 +1,15 @@
+{
+  "doc_type": "PAN_CARD",
+  "fields": {
+    "pan": {
+      "value": "BSICS4822J",
+      "confidence": 0.99
+    },
+    "name": {
+      "value": "SAHYADRI SPICES PRIVATE LIMITED",
+      "confidence": 0.99
+    }
+  },
+  "issued_on": null,
+  "raw_notes": null
+}

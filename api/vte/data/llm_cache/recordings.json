@@ -1,0 +1,170 @@
+{
+  "0ef15920049ca1fa8aa393d7bd23eb9753d9f220314980adff90d1ed4563a516.json": {
+    "document": "HP/cancelled_cheque.pdf",
+    "sha256": "a8fdc54196b7d196f3047abf8c518717c0c25c2f0bfcbde6af5a7b9c29607d9f",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 1.8,
+    "recorded_at": "2026-11-28"
+  },
+  "1219aa458a7b99771696921e7832df41b5b6c2830b858d748ab5f777da47099b.json": {
+    "document": "E2A/rent_agreement.pdf",
+    "sha256": "2f89b689741f4d5ec1ed7d83d13307ca57b9913d35d2f76c137b84cc7e10ac84",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 1.9,
+    "recorded_at": "2026-11-28"
+  },
+  "1559ee8be62e2226603601ca69a732950c1c5ce25be2397fe40da40f6af4c7cc.json": {
+    "document": "E2B/broadband_bill.pdf",
+    "sha256": "946a84cbca13ca22e5f33c4554c11d80b50062b013e5b41eefcbd1bf2598eacf",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 1.5,
+    "recorded_at": "2026-11-28"
+  },
+  "34e281bba4cd8db58a6cdd91c73c13d4e9a2ce076d1048a5c50c2b9e89a79118.json": {
+    "document": "E1/scan_0012.png",
+    "sha256": "8624e1b32b4058fdefe5a41d0596db043205ded6bdbf77341ace82977cae9f3c",
+    "model": "gemini-3.8-flash",
+    "seconds": 14.4,
+    "recorded_at": "2026-11-28T18:44:06+00:00"
+  },
+  "39be93d461a9da67a7ce19b432ca8664413428be78d6d0bbb0abc96931d11bbb.json": {
+    "document": "E2B/GST_REG06_Verma.pdf",
+    "sha256": "b6ffefae03081c4d98c3e55a23cdebb8b39df4085431dd88b1aa1f748793daf2",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 2.0,
+    "recorded_at": "2026-11-28"
+  },
+  "3a5ca52876d0dd179973e3bdbb45ee72c92d557628a75bcc2a61c51cc06a016f.json": {
+    "document": "E3/gst_registration.pdf",
+    "sha256": "433d2a76f2eee28efa77b164bb8211419412480c8e88d1483f50a760f634481e",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 34.9,
+    "recorded_at": "2026-11-28"
+  },
+  "49b1ecb4e78c8eda7529274d2875a775873aa901d64665813b8129c8bcc0819a.json": {
+    "document": "E1/bank_letter.pdf",
+    "sha256": "40bc259c4784fd21c5ee3dd07c0d2f7107f207c876bdb5fcdf6f0c5376fbb53a",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 2.2,
+    "recorded_at": "2026-11-28"
+  },
+  "4c624809c8b4c657a2d0aee40c4f5a9464182832e3aae537a79db23a9fdb06bf.json": {
+    "document": "E4/light_bill.pdf",
+    "sha256": "c17c23db49fc2748f136196a601fe1655815219ea8d333b014de7fb942ae02bd",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 1.9,
+    "recorded_at": "2026-11-28"
+  },
+  "62c167afe1c186a735ddd73987f5a7fca26fd9630d51eb04ed1d2e4c4d32db50.json": {
+    "document": "E2B/cheque.pdf",
+    "sha256": "dd6e35806c626cd22d71785f8f8f0f228c4a40264833ec1bf23126f2ce0e6a2a",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 2.4,
+    "recorded_at": "2026-11-28"
+  },
+  "65515d3a8363572b2ffc88706a4f743e423773231e977700baa52c02a3e317ef.json": {
+    "document": "E3/bank_confirmation.pdf",
+    "sha256": "31e828d332c69ddd79c87e424c4ca5aa98771ecf60f8e2f83a9ca49c7a140fc5",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 2.2,
+    "recorded_at": "2026-11-28"
+  },
+  "75d8f7e65cbaf9cca9449f428d5b2d4e3e926bda458dd24016602d1db130e48c.json": {
+    "document": "E2A/IMG_20261103_114502.png",
+    "sha256": "c715ba06449c89f35b85f330cd4df3d556fac91b0acdf5d4a7a934269141d549",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 3.4,
+    "recorded_at": "2026-11-28"
+  },
+  "7a8138bbf378e0e479f5e61e0ba96a996eb15f2af454210c179e28153c12f43d.json": {
+    "document": "E2A/statement_oct.pdf",
+    "sha256": "ee2e96cffa89f227af4e151f8b87763e68f69b02e52b434f3b08669b0fca7180",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 4.0,
+    "recorded_at": "2026-11-28"
+  },
+  "8715e2605137c5683c940e15469ee5e18aedd831837b6db1f1ca0d1ff74865c2.json": {
+    "document": "E1/PAN.pdf",
+    "sha256": "f46a255d34c95c95049ec1cde6982564e59a67de0f03ee9b580f745fa0304a62",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 1.6,
+    "recorded_at": "2026-11-28"
+  },
+  "8cbffec7f7500c37d3e97bc300cd945f344d7098306ba615cd449033f2b20432.json": {
+    "document": "E3/PAN_front.png",
+    "sha256": "b113955e9249b63f2486e5f2861ae9c348efad000a330d953edeceb105c061bd",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 4.0,
+    "recorded_at": "2026-11-28"
+  },
+  "8fde31689ee92c43a1e8e7d925791dbda948eacb21a202a0399ece055391d44f.json": {
+    "document": "E4/GST_Certificate.pdf",
+    "sha256": "d573f5fde76db670d89bad47ade34d56ce615a43e2261cf0748669a0d4700a4a",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 3.6,
+    "recorded_at": "2026-11-28"
+  },
+  "924e8a4dd2cff1e39775f414831b6692e5b67084a262e4fdce4ed19e141a5816.json": {
+    "document": "E2B/pan_card.pdf",
+    "sha256": "399d14d96a642cbc678cb1569fe8d7ef5c0b41859bb2c95fea44fcba9abd4a16",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 1.5,
+    "recorded_at": "2026-11-28"
+  },
+  "a48c81e33b7e634fc0fb769c8beb7cf85c4004247906a668eb1c8eb67762329c.json": {
+    "document": "E4/pan.png",
+    "sha256": "e49a0ffd58303b60d762f2fff603f26a7b01bb4a82fc9ecab36259c94c2311e3",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 2.2,
+    "recorded_at": "2026-11-28"
+  },
+  "cde7455cd77355ff0089cfa1f717134efa294bd3373b7f96385d645f097fcf81.json": {
+    "document": "E2A/gst cert sharma traders.pdf",
+    "sha256": "9174839ac542d14fc9cf8ae0c81c25e2343b5c66e224da018987dbd3f6a65077",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 2.4,
+    "recorded_at": "2026-11-28"
+  },
+  "d9047b367808cf49d5b03f9419f070ee4dfc9d772e0e114669eef1fc5df07525.json": {
+    "document": "E3/reply/address_proof_electricity.pdf",
+    "sha256": "6d3b0f8f288b36718eb4a4dd8ec4aa674d783174d691a31dc0b512ee6a0b057b",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 2.3,
+    "recorded_at": "2026-11-28"
+  },
+  "e99efac1191429cd257f60187ebbc6cb1c17b333945f8f9b31a210f89d535099.json": {
+    "document": "HP/electricity_bill.pdf",
+    "sha256": "3402014ce47eae94b74d5a5e07c8313bc9b004d875f54e1ed2ac7a30a387b809",
+    "model": "gemini-3.8-flash",
+    "seconds": 23.4,
+    "recorded_at": "2026-11-28T18:43:52+00:00"
+  },
+  "eb10d133e5d021d3f278851436c5ecfca3c5bf419c204c194a34961d0c16bc3e.json": {
+    "document": "HP/GST_Certificate.pdf",
+    "sha256": "ded566a39558eda4c02a7e5d4fcf7957bfd64668ca7cddc8de910428c67fee73",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 2.4,
+    "recorded_at": "2026-11-28"
+  },
+  "ef39b9c327b42612d19665a3f511fd790125c0bcbd2fd739bca75ee753c8e5ae.json": {
+    "document": "HP/pan_scan.png",
+    "sha256": "e23f0f045266ff1dbdc8540f0642f4a4bcbafc8e5e3487f51443f5a337cf5de5",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 3.9,
+    "recorded_at": "2026-11-28"
+  },
+  "f032c9a8a82128d45599156186f7d809f7f26a1efefd45eebeaa7a22d81c8166.json": {
+    "document": "E4/Account_Statement.pdf",
+    "sha256": "bc5be13cc76d80da796bcafdafae5e7f8062aff636ccf6acf9f88800a0e86d82",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 2.0,
+    "recorded_at": "2026-11-28"
+  },
+  "f34db53fa17c1a31b6d78ed2970eac63809674a314a075ca992ad0eed386ed7b.json": {
+    "document": "E1/GSTIN_REG06.pdf",
+    "sha256": "d89ed8cea7b8243a7b2a2eee3ab2554e87b1418e302186011a84f6de921eefce",
+    "model": "gemini-3.5-flash-lite",
+    "seconds": 1.7,
+    "recorded_at": "2026-11-28"
+  }
+}

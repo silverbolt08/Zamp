@@ -76,7 +76,7 @@ async def test_fake_returns_truth_by_sha():
 async def test_rate_limited_retries_then_succeeds(waits):
     seen = []
 
-    async def on_wait(s):
+    async def on_wait(s, reason):
         seen.append(s)
 
     inner = _Inner(fail_times=2)

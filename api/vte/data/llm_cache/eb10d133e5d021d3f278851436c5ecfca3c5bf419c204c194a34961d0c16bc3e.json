@@ -1,0 +1,31 @@
+{
+  "doc_type": "GST_CERTIFICATE",
+  "fields": {
+    "gstin": {
+      "value": "27BSICS4822J1Z1",
+      "confidence": 0.99
+    },
+    "legal_name": {
+      "value": "Sahyadri Spices Private Limited",
+      "confidence": 0.99
+    },
+    "trade_name": {
+      "value": "Sahyadri Spices",
+      "confidence": 0.99
+    },
+    "address": {
+      "value": "Gat No 112, Chakan MIDC Phase 2, Pune, Maharashtra, 410501",
+      "confidence": 0.95
+    },
+    "pincode": {
+      "value": "410501",
+      "confidence": 0.99
+    },
+    "registration_date": {
+      "value": "16/04/2019",
+      "confidence": 0.99
+    }
+  },
+  "issued_on": "2019-04-16",
+  "raw_notes": null
+}

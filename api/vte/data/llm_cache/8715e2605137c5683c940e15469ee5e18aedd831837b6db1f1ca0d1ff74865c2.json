@@ -1,0 +1,15 @@
+{
+  "doc_type": "PAN_CARD",
+  "fields": {
+    "pan": {
+      "value": "XUVCM8470Q",
+      "confidence": 0.99
+    },
+    "name": {
+      "value": "MERIDIAN POLYMERS PVT LTD",
+      "confidence": 0.99
+    }
+  },
+  "issued_on": "2018-01-01",
+  "raw_notes": "Copy of PAN Card, self-attested."
+}

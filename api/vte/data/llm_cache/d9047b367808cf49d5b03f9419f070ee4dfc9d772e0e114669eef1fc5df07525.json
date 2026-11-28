@@ -1,0 +1,23 @@
+{
+  "doc_type": "ADDRESS_PROOF",
+  "fields": {
+    "name": {
+      "value": "Coastal Marine Supplies Pvt Ltd",
+      "confidence": 0.99
+    },
+    "address": {
+      "value": "Door 41/2207, Willingdon Island, Kochi, Kerala",
+      "confidence": 0.95
+    },
+    "pincode": {
+      "value": "682003",
+      "confidence": 0.99
+    },
+    "document_date": {
+      "value": "18/11/2026",
+      "confidence": 0.99
+    }
+  },
+  "issued_on": "2026-11-18",
+  "raw_notes": "Electricity bill cum tax invoice from Eastern Plains Power Distribution Ltd."
+}

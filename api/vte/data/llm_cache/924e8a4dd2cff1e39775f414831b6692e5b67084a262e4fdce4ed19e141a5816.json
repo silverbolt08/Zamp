@@ -1,0 +1,15 @@
+{
+  "doc_type": "PAN_CARD",
+  "fields": {
+    "pan": {
+      "value": "CCACV9043I",
+      "confidence": 0.99
+    },
+    "name": {
+      "value": "VERMA PACKAGING PVT LTD",
+      "confidence": 0.99
+    }
+  },
+  "issued_on": "2013-04-18",
+  "raw_notes": null
+}

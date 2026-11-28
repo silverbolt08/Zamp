@@ -53,12 +53,13 @@ async def test_each_document_is_announced_then_reported(api, pg):
         sp, rp = started[2], read[2]
         assert set(sp) == {"document_id", "filename", "index", "total"}
         assert set(rp) == {"document_id", "filename", "index", "total", "doc_type", "fields_read",
-                           "low_confidence", "duration_ms", "note"}
+                           "low_confidence", "duration_ms", "note", "replayed", "model"}
         assert (sp["index"], rp["index"], sp["total"], rp["total"]) == (i, i, 4, 4)
         assert sp["document_id"] == rp["document_id"] and sp["filename"] == rp["filename"]
         assert rp["doc_type"] == FILE_TYPES[rp["filename"]]
         assert rp["fields_read"] > 0 and rp["low_confidence"] == 0 and rp["note"] is None
         assert isinstance(rp["duration_ms"], int)
+        assert rp["replayed"] is False and rp["model"] is None  # fake reader, cache off
     assert {p["filename"] for _, _, p in doc_events} == set(FILE_TYPES)
 
 
@@ -72,3 +73,23 @@ async def test_llm_outage_still_reports_each_document_with_a_note(api, pg, monke
     reads = [p for t, _, p in _intake_doc_events(events) if t == "document_read"]
     assert len(reads) == 4
     assert all(p["note"] == "llm_unavailable" and p["fields_read"] == 0 for p in reads)
+
+
+async def test_rate_limited_event_carries_seconds_and_reason(api, pg, monkeypatch):
+    from vte.llm import load_truth_index
+    from vte.llm.fake import FakeProvider
+
+    class Slow(FakeProvider):
+        def __init__(self, on_wait):
+            super().__init__(load_truth_index())
+            self.on_wait = on_wait
+
+        async def extract(self, doc):
+            await self.on_wait(4, "rate_limit")
+            return await super().extract(doc)
+
+    monkeypatch.setattr(nodes, "get_provider", lambda on_wait=None: Slow(on_wait))
+    events = await _events(pg, await _run_hp(api))
+    waits = [(s, p) for t, s, p in events if t == "rate_limited"]
+    assert len(waits) == 4
+    assert all(s == "intake" and p == {"seconds": 4, "reason": "rate_limit"} for s, p in waits)

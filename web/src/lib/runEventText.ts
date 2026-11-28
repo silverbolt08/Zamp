@@ -1,4 +1,4 @@
-import type { CheckStatus, Decision, RunEvent } from '../api/types'
+import type { CheckStatus, Decision, RateLimitedPayload, RateLimitReason, RunEvent } from '../api/types'
 import { STAGE_LABEL, docTypeLabel, formatDuration, plainText } from './runText'
 
 const STATUS_WORD: Record<CheckStatus, string> = { pass: 'passed', warn: 'needs review', fail: 'failed' }
@@ -8,6 +8,21 @@ const DECISION_WORD: Record<Decision['status'], string> = {
   PENDING_VENDOR: 'Pending, awaiting the vendor',
   PENDING_STAFF: 'Pending, awaiting staff review',
   REJECTED: 'Rejected',
+}
+
+/** Seconds a rate_limited event waits: `seconds`, or `wait_s` on runs recorded before it was renamed. */
+export function waitSeconds(p: RateLimitedPayload): number | null {
+  const n = Number(p.seconds ?? p.wait_s)
+  return Number.isFinite(n) && n > 0 ? n : null
+}
+
+/** Why the document reader is waiting, in words. A usage limit reads differently from a slow
+ * or busy service; older runs carry no reason and get the general wording. */
+export function waitText(seconds: number | null, reason: RateLimitReason | null | undefined): string {
+  const retry = seconds !== null ? `retrying in ${seconds} s` : 'retrying shortly'
+  return reason === 'rate_limit'
+    ? `Usage limit reached at the document reader — ${retry}`
+    : `The document reader is slow to respond — ${retry}`
 }
 
 /** One human-readable line per event; check results are covered by their stage's line. */
@@ -38,10 +53,14 @@ export function describeEvent(ev: RunEvent): string | null {
       return 'Resumed with the new information'
     case 'staff_decided':
       return 'Staff recorded a decision'
-    case 'rate_limited':
-      return `Waited ${String(p.seconds ?? '')} s for the document reader (usage limit)`
+    case 'rate_limited': {
+      const w = p as RateLimitedPayload
+      return waitText(waitSeconds(w), w.reason)
+    }
     case 'document_read':
-      return `Read ${String(p.filename)} — ${docTypeLabel(String(p.doc_type))}`
+      return `Read ${String(p.filename)} — ${docTypeLabel(String(p.doc_type))}${
+        p.replayed === true ? ' (recorded AI reading)' : ''
+      }`
     case 'error':
       return `Error${stage ? ` in ${stage}` : ''}: ${String(p.message ?? 'unknown')}`
     case 'run_finished':

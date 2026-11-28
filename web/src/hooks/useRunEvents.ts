@@ -6,12 +6,15 @@ import type {
   Decision,
   DocumentReadPayload,
   DocumentReadStartedPayload,
+  RateLimitedPayload,
+  RateLimitReason,
   RunDetail,
   RunEvent,
   RunEventType,
   Stage,
   StageFinishedPayload,
 } from '../api/types'
+import { waitSeconds } from '../lib/runEventText'
 import { STAGES } from '../lib/runText'
 
 export type ConnectionState = 'connecting' | 'live' | 'reconnecting' | 'closed'
@@ -32,6 +35,8 @@ export interface DocumentProgress {
   lowConfidence: number
   durationMs: number | null
   note: DocumentReadPayload['note']
+  /** Replayed from the recorded demo cache rather than read live (staff-facing only). */
+  replayed: boolean
 }
 
 export interface StageView {
@@ -48,6 +53,8 @@ export interface StageView {
   checks: CheckResult[]
   /** Seconds the stage is waiting out a rate limit, while it is still running. */
   rateLimitedSeconds: number | null
+  /** Why it is waiting; null on older runs that did not say. */
+  rateLimitedReason: RateLimitReason | null
   /** Intake only: the documents seen so far this attempt, in reading order. */
   documents: DocumentProgress[]
   /** Intake only: how many documents this attempt reads (0 until the first one starts). */
@@ -91,6 +98,7 @@ export function deriveStages(events: RunEvent[], finished: boolean): Record<Stag
       summary: null,
       checks: [],
       rateLimitedSeconds: null,
+      rateLimitedReason: null,
       documents: [],
       documentTotal: 0,
       outcome: null,
@@ -109,6 +117,7 @@ export function deriveStages(events: RunEvent[], finished: boolean): Record<Stag
             durationMs: null,
             summary: null,
             rateLimitedSeconds: null,
+            rateLimitedReason: null,
             documents: [],
             documentTotal: 0,
           })
@@ -126,7 +135,7 @@ export function deriveStages(events: RunEvent[], finished: boolean): Record<Stag
       case 'stage_finished': {
         const p = ev.payload as unknown as StageFinishedPayload
         if (v) {
-          Object.assign(v, { state: p.status, durationMs: p.duration_ms, summary: p.summary, rateLimitedSeconds: null })
+          Object.assign(v, { state: p.status, durationMs: p.duration_ms, summary: p.summary, rateLimitedSeconds: null, rateLimitedReason: null })
           v.finishedCount += 1
         }
         break
@@ -135,7 +144,11 @@ export function deriveStages(events: RunEvent[], finished: boolean): Record<Stag
         views.decision.outcome = (ev.payload as unknown as Decision).status
         break
       case 'rate_limited':
-        if (v) v.rateLimitedSeconds = Number(ev.payload.seconds) || null
+        if (v) {
+          const w = ev.payload as RateLimitedPayload
+          v.rateLimitedSeconds = waitSeconds(w)
+          v.rateLimitedReason = w.reason ?? null
+        }
         break
       case 'document_read_started': {
         if (!v) break
@@ -155,6 +168,7 @@ export function deriveStages(events: RunEvent[], finished: boolean): Record<Stag
             lowConfidence: 0,
             durationMs: null,
             note: null,
+            replayed: false,
           },
         ]
         break
@@ -169,7 +183,10 @@ export function deriveStages(events: RunEvent[], finished: boolean): Record<Stag
           lowConfidence: p.low_confidence,
           durationMs: p.duration_ms,
           note: p.note,
+          replayed: p.replayed === true,
         }
+        // A finished read ends any wait announced before it.
+        Object.assign(v, { rateLimitedSeconds: null, rateLimitedReason: null })
         v.documentTotal = p.total
         v.documents = v.documents.some((d) => d.documentId === p.document_id)
           ? v.documents.map((d) => (d.documentId === p.document_id ? { ...d, ...done } : d))

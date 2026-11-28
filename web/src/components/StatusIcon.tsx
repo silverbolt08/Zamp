@@ -3,7 +3,7 @@
 
 import { ICON_PATHS } from '../lib/iconPaths'
 
-export type IconKind = 'pass' | 'warn' | 'fail' | 'clock' | 'not_run' | 'waiting' | 'running'
+export type IconKind = 'pass' | 'warn' | 'fail' | 'clock' | 'not_run' | 'waiting' | 'running' | 'recorded'
 
 export function StatusIcon({ kind, className = 'size-5' }: { kind: IconKind; className?: string }) {
   if (kind === 'running') {

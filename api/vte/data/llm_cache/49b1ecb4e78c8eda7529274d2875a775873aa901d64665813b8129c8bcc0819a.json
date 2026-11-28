@@ -1,0 +1,27 @@
+{
+  "doc_type": "BANK_PROOF",
+  "fields": {
+    "account_number": {
+      "value": "355768444417",
+      "confidence": 0.99
+    },
+    "ifsc": {
+      "value": "BCBL0FEJ1Z4",
+      "confidence": 0.99
+    },
+    "iban": {
+      "value": null,
+      "confidence": 1.0
+    },
+    "account_holder_name": {
+      "value": "Meridian Polymers Pvt Ltd",
+      "confidence": 0.99
+    },
+    "bank_name": {
+      "value": "Bharat Commerce Bank",
+      "confidence": 0.99
+    }
+  },
+  "issued_on": "2026-10-23",
+  "raw_notes": "Bank Account Confirmation certificate issued by Bharat Commerce Bank, Vatva Branch, Ahmedabad."
+}

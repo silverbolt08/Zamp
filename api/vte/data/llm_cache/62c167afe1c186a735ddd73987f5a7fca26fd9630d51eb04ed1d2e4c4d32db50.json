@@ -1,0 +1,27 @@
+{
+  "doc_type": "BANK_PROOF",
+  "fields": {
+    "account_number": {
+      "value": "1788742634115",
+      "confidence": 0.99
+    },
+    "ifsc": {
+      "value": "SUBK0V2QPAF",
+      "confidence": 0.99
+    },
+    "iban": {
+      "value": null,
+      "confidence": 1.0
+    },
+    "account_holder_name": {
+      "value": "Anil Kumar Verma",
+      "confidence": 0.99
+    },
+    "bank_name": {
+      "value": "Sahyadri Urban Bank",
+      "confidence": 0.99
+    }
+  },
+  "issued_on": null,
+  "raw_notes": "Cancelled cheque from Sahyadri Urban Bank"
+}

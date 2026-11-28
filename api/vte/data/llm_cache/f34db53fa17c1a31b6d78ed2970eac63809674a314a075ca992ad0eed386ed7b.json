@@ -1,0 +1,31 @@
+{
+  "doc_type": "GST_CERTIFICATE",
+  "fields": {
+    "gstin": {
+      "value": "24XUVCM8470Q1ZK",
+      "confidence": 1.0
+    },
+    "legal_name": {
+      "value": "Meridian Polymers Pvt Ltd",
+      "confidence": 1.0
+    },
+    "trade_name": {
+      "value": "Meridian Polymers",
+      "confidence": 1.0
+    },
+    "address": {
+      "value": "Plot 18, GIDC Estate, Vatva, Ahmedabad, Gujarat, 382445",
+      "confidence": 1.0
+    },
+    "pincode": {
+      "value": "382445",
+      "confidence": 1.0
+    },
+    "registration_date": {
+      "value": "03/08/2021",
+      "confidence": 1.0
+    }
+  },
+  "issued_on": "2021-08-03",
+  "raw_notes": null
+}

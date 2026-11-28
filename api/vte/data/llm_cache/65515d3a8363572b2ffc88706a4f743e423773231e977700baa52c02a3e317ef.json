@@ -1,0 +1,27 @@
+{
+  "doc_type": "BANK_PROOF",
+  "fields": {
+    "account_number": {
+      "value": "40704492664184",
+      "confidence": 1.0
+    },
+    "ifsc": {
+      "value": "DCOB0LD9OER",
+      "confidence": 1.0
+    },
+    "iban": {
+      "value": null,
+      "confidence": 1.0
+    },
+    "account_holder_name": {
+      "value": "Coastal Marine Supplies Pvt Ltd",
+      "confidence": 1.0
+    },
+    "bank_name": {
+      "value": "Deccan Co-operative Bank",
+      "confidence": 1.0
+    }
+  },
+  "issued_on": "2026-10-23",
+  "raw_notes": "Bank account confirmation issued by Deccan Co-operative Bank."
+}

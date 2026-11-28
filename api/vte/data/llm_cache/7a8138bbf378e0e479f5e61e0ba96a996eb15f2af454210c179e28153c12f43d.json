@@ -1,0 +1,27 @@
+{
+  "doc_type": "BANK_PROOF",
+  "fields": {
+    "account_number": {
+      "value": "488141251729",
+      "confidence": 1.0
+    },
+    "ifsc": {
+      "value": "DCOB0JR06I3",
+      "confidence": 1.0
+    },
+    "iban": {
+      "value": null,
+      "confidence": 1.0
+    },
+    "account_holder_name": {
+      "value": "SHARMA TRADERS PRIVATE LIMITED",
+      "confidence": 1.0
+    },
+    "bank_name": {
+      "value": "Deccan Co-operative Bank",
+      "confidence": 1.0
+    }
+  },
+  "issued_on": null,
+  "raw_notes": "Statement period 23/09/2026 to 23/10/2026"
+}

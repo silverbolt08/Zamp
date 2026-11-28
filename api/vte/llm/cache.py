@@ -1,3 +1,11 @@
+"""Demo cache: genuine Gemini readings of the demo documents, recorded once and replayed.
+
+Keys are sha256(PROMPT_VERSION + kind + ident); for documents ident is the document's
+sha256. Files are pretty JSON dumps of the result model under vte/data/llm_cache/.
+A replay waits `replay_delay_ms` so per-document progress still visibly ticks in the demo,
+and is reported through `was_replayed()` so staff can see it was a recorded reading.
+"""
+import asyncio
 import hashlib
 import os
 import tempfile
@@ -17,16 +25,24 @@ def _key(kind: str, ident: str) -> str:
     return hashlib.sha256((PROMPT_VERSION + kind + ident).encode()).hexdigest()
 
 
+def extract_cache_path(sha256: str, cache_dir: Path | None = None) -> Path:
+    """Where the recorded reading of the document with this content hash lives."""
+    return Path(cache_dir or DEFAULT_CACHE_DIR) / f"{_key('extract', sha256)}.json"
+
+
 class CachedProvider:
     def __init__(
         self,
         inner: LLMProvider,
         mode: Literal["off", "on", "record"] = "on",
         cache_dir: Path | None = None,
+        replay_delay_ms: int = 0,
     ):
         self._inner = inner
         self._mode = mode
         self._dir = Path(cache_dir) if cache_dir is not None else DEFAULT_CACHE_DIR
+        self._delay_s = max(0, replay_delay_ms) / 1000
+        self._replayed: set[str] = set()
 
     def _read(self, key: str, model: type[BaseModel]):
         path = self._dir / f"{key}.json"
@@ -41,31 +57,51 @@ class CachedProvider:
         self._dir.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=self._dir, suffix=".tmp")
         try:
-            with os.fdopen(fd, "w", encoding="utf-8") as f:
-                f.write(value.model_dump_json(indent=2))
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+                f.write(value.model_dump_json(indent=2) + "\n")
             os.replace(tmp, self._dir / f"{key}.json")
         except BaseException:
             Path(tmp).unlink(missing_ok=True)
             raise
 
     async def _cached(self, key: str, model: type[BaseModel], call):
+        """(result, replayed)."""
         if self._mode == "on":
             hit = self._read(key, model)
             if hit is not None:
-                return hit
+                if self._delay_s:
+                    await asyncio.sleep(self._delay_s)
+                return hit, True
         result = await call()
         if self._mode == "record":
             self._write(key, result)
-        return result
+        return result, False
 
     async def extract(self, doc: DocumentInput) -> Extraction:
-        return await self._cached(
+        result, replayed = await self._cached(
             _key("extract", doc.sha256), Extraction, lambda: self._inner.extract(doc)
         )
+        if replayed:
+            self._replayed.add(doc.sha256)
+        else:
+            self._replayed.discard(doc.sha256)
+        return result
+
+    def was_replayed(self, sha256: str) -> bool:
+        """True if the last reading of this document came from the recorded cache."""
+        return sha256 in self._replayed
+
+    def answered_by(self, sha256: str) -> str | None:
+        """The live model that read this document; None for a replay or the fake reader."""
+        if sha256 in self._replayed:
+            return None
+        inner = getattr(self._inner, "answered_by", None)
+        return inner(sha256) if inner is not None else None
 
     async def write_message(self, prompt: str) -> WrittenMessage:
-        return await self._cached(
+        result, _ = await self._cached(
             _key("write_message", prompt),
             WrittenMessage,
             lambda: self._inner.write_message(prompt),
         )
+        return result

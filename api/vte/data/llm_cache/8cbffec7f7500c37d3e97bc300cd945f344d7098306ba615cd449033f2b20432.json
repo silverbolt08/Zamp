@@ -1,0 +1,15 @@
+{
+  "doc_type": "PAN_CARD",
+  "fields": {
+    "pan": {
+      "value": "BWWCC9409C",
+      "confidence": 1.0
+    },
+    "name": {
+      "value": "COASTAL MARINE SUPPLIES PVT LTD",
+      "confidence": 1.0
+    }
+  },
+  "issued_on": "2016-06-15",
+  "raw_notes": "Permanent Account Number Card issued by Income Tax Department, Govt. of India"
+}

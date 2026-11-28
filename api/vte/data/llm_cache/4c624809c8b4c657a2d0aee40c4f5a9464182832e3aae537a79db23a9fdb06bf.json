@@ -1,0 +1,23 @@
+{
+  "doc_type": "UNKNOWN",
+  "fields": {
+    "Bill Date": {
+      "value": "07/11/2026",
+      "confidence": 1.0
+    },
+    "Bill No.": {
+      "value": "1422130680",
+      "confidence": 1.0
+    },
+    "Consumer Name": {
+      "value": "Rajdhani Electricals Pvt Ltd",
+      "confidence": 1.0
+    },
+    "Consumer No.": {
+      "value": "932438039051",
+      "confidence": 1.0
+    }
+  },
+  "issued_on": "2026-11-07",
+  "raw_notes": "The document is an electricity bill cum tax invoice from Western Grid Power Distribution Co. Ltd., which does not fall under the supported document types."
+}

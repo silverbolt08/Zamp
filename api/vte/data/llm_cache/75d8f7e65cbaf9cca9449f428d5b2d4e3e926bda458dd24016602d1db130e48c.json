@@ -1,0 +1,15 @@
+{
+  "doc_type": "PAN_CARD",
+  "fields": {
+    "pan": {
+      "value": "BPZCS3826I",
+      "confidence": 0.99
+    },
+    "name": {
+      "value": "SHARMA TRADERS PRIVATE LIMITED",
+      "confidence": 0.99
+    }
+  },
+  "issued_on": null,
+  "raw_notes": "Date of Incorporation/Formation: 21/09/2014"
+}

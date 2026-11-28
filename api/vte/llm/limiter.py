@@ -1,11 +1,17 @@
 import asyncio
 from collections.abc import Awaitable, Callable
 
-from vte.llm.base import LLMProvider, LLMUnavailable, RetryableLLMError
+from vte.llm.base import LLMProvider, LLMUnavailable, RetryableLLMError, WaitReason
 from vte.llm.schemas import DocumentInput, Extraction, WrittenMessage
 
+# Outer bound per attempt. With a backup model, one attempt is the main model then the backup
+# (25 s each, see fallback.py), so this bound only catches a hang outside those two calls.
+# Worst case per document: 5 attempts x 50 s + 30 s back-off = 280 s with a backup model;
+# 5 x 60 s + 30 s = 330 s without one.
 CALL_TIMEOUT_S = 60
 BACKOFF_S = (2, 4, 8, 16)
+
+OnWait = Callable[[float, WaitReason], Awaitable[None]]
 
 # One semaphore app-wide, created lazily per running event loop.
 _semaphore: asyncio.Semaphore | None = None
@@ -25,7 +31,7 @@ class RateLimited:
     def __init__(
         self,
         inner: LLMProvider,
-        on_wait: Callable[[float], Awaitable[None]] | None = None,
+        on_wait: OnWait | None = None,
     ):
         self._inner = inner
         self._on_wait = on_wait
@@ -40,8 +46,9 @@ class RateLimited:
                     if attempt == len(BACKOFF_S):
                         raise LLMUnavailable(f"LLM unavailable after retries: {e!r}") from e
                     delay = BACKOFF_S[attempt]
+                    reason = "timeout" if isinstance(e, TimeoutError) else e.reason
                     if self._on_wait is not None:
-                        await self._on_wait(delay)
+                        await self._on_wait(delay, reason)
                     await asyncio.sleep(delay)
                 except LLMUnavailable:
                     raise
@@ -53,3 +60,8 @@ class RateLimited:
 
     async def write_message(self, prompt: str) -> WrittenMessage:
         return await self._call(lambda: self._inner.write_message(prompt))
+
+    def answered_by(self, sha256: str) -> str | None:
+        """The model that read this document (None if unknown, e.g. the fake reader)."""
+        inner = getattr(self._inner, "answered_by", None)
+        return inner(sha256) if inner is not None else None

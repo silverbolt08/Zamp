@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import type { CheckResult, Stage } from '../api/types'
 import type { StageState, StageView } from '../hooks/useRunEvents'
 import { useElapsed } from '../hooks/useElapsed'
+import { waitText } from '../lib/runEventText'
 import { STAGES, formatDuration, plainText, wholeSeconds } from '../lib/runText'
 import { CheckRow } from './CheckRow'
 import { DocumentProgress } from './DocumentProgress'
@@ -81,7 +82,7 @@ function StageItem({
   const reading = view.documents.find((d) => d.status === 'reading')
   const summary =
     view.state === 'running' && view.rateLimitedSeconds
-      ? `Waiting ${view.rateLimitedSeconds} s for the document reader (usage limit), then continuing`
+      ? waitText(view.rateLimitedSeconds, view.rateLimitedReason)
       : view.state === 'running' && view.documentTotal > 0
         ? `Reading document ${reading ? reading.index : Math.min(view.documents.length + 1, view.documentTotal)} of ${view.documentTotal}…`
         : view.summary && plainText(view.summary)

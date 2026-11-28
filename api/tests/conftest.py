@@ -15,6 +15,10 @@ os.environ["GRAPH_DATASET_SUFFIX"] = "__test"
 get_settings.cache_clear()
 os.environ["LLM_PROVIDER"] = "fake"
 os.environ["EMAIL_PROVIDER"] = "console"
+# The committed demo cache holds Gemini readings of the demo documents; with it on, tests that
+# use the fake reader on demo files would replay Gemini instead. Tests that want it opt in.
+os.environ["DEMO_CACHE"] = "off"
+os.environ["DEMO_CACHE_REPLAY_DELAY_MS"] = "0"
 
 if sys.platform == "win32":
     # psycopg's async mode cannot run on the default Proactor loop.

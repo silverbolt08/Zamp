@@ -1,0 +1,31 @@
+{
+  "doc_type": "GST_CERTIFICATE",
+  "fields": {
+    "gstin": {
+      "value": "07BPZCS3826I1ZS",
+      "confidence": 0.99
+    },
+    "legal_name": {
+      "value": "SHARMA TRADERS PRIVATE LIMITED",
+      "confidence": 0.99
+    },
+    "trade_name": {
+      "value": "Sharma Traders",
+      "confidence": 0.99
+    },
+    "address": {
+      "value": "Shop 14, Naya Bazar, Chandni Chowk, New Delhi, Delhi, 110006",
+      "confidence": 0.99
+    },
+    "pincode": {
+      "value": "110006",
+      "confidence": 0.99
+    },
+    "registration_date": {
+      "value": "05/11/2018",
+      "confidence": 0.99
+    }
+  },
+  "issued_on": "2018-11-05",
+  "raw_notes": null
+}

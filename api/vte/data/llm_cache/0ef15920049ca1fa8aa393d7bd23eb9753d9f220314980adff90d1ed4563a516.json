@@ -1,0 +1,27 @@
+{
+  "doc_type": "BANK_PROOF",
+  "fields": {
+    "bank_name": {
+      "value": "Konkan Mercantile Bank",
+      "confidence": 0.99
+    },
+    "ifsc": {
+      "value": "KMBL0ZPRFK3",
+      "confidence": 0.99
+    },
+    "account_number": {
+      "value": "23097200789",
+      "confidence": 0.99
+    },
+    "account_holder_name": {
+      "value": "Sahyadri Spices Private Limited",
+      "confidence": 0.99
+    },
+    "iban": {
+      "value": null,
+      "confidence": 1.0
+    }
+  },
+  "issued_on": null,
+  "raw_notes": "Cancelled cheque of Konkan Mercantile Bank"
+}

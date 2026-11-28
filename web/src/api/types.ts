@@ -132,6 +132,19 @@ export interface DocumentReadPayload extends DocumentReadStartedPayload {
   low_confidence: number
   duration_ms: number
   note: 'llm_unavailable' | 'ocr_unavailable' | null
+  /** The reading was replayed from the recorded demo cache (absent on older runs). Staff only. */
+  replayed?: boolean
+  /** The live AI model that answered; null for a replay or the test reader. */
+  model?: string | null
+}
+
+export type RateLimitReason = 'rate_limit' | 'server_busy' | 'timeout'
+
+/** rate_limited: the document reader waits before it retries. Older runs sent `wait_s` only. */
+export interface RateLimitedPayload {
+  seconds?: number
+  wait_s?: number
+  reason?: RateLimitReason
 }
 
 export type ComponentHealth = 'ok' | 'down'

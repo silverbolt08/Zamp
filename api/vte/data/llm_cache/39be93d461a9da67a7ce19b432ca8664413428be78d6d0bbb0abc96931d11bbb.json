@@ -1,0 +1,31 @@
+{
+  "doc_type": "GST_CERTIFICATE",
+  "fields": {
+    "gstin": {
+      "value": "09CCACV9043I1ZV",
+      "confidence": 1.0
+    },
+    "legal_name": {
+      "value": "Verma Packaging Pvt Ltd",
+      "confidence": 1.0
+    },
+    "trade_name": {
+      "value": "Verma Packaging",
+      "confidence": 1.0
+    },
+    "address": {
+      "value": "B 42, Sector 63, Noida, Uttar Pradesh, 201301",
+      "confidence": 1.0
+    },
+    "pincode": {
+      "value": "201301",
+      "confidence": 1.0
+    },
+    "registration_date": {
+      "value": "22/01/2020",
+      "confidence": 1.0
+    }
+  },
+  "issued_on": "2020-01-22",
+  "raw_notes": null
+}

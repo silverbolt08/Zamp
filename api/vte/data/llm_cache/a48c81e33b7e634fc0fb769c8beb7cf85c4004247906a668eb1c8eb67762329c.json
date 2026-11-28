@@ -1,0 +1,15 @@
+{
+  "doc_type": "PAN_CARD",
+  "fields": {
+    "pan": {
+      "value": "OSUCR0612K",
+      "confidence": 0.99
+    },
+    "name": {
+      "value": "RAJDHANI ELECTRICALS PVT LTD",
+      "confidence": 0.99
+    }
+  },
+  "issued_on": "2015-01-25",
+  "raw_notes": "Self Attested Copy of PAN Card"
+}

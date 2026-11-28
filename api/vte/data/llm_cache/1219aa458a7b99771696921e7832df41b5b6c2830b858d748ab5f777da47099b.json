@@ -1,0 +1,23 @@
+{
+  "doc_type": "ADDRESS_PROOF",
+  "fields": {
+    "name": {
+      "value": "Joseph D'Souza",
+      "confidence": 0.95
+    },
+    "address": {
+      "value": "Shop 14, Naya Bazar, Chandni Chowk, New Delhi, Delhi",
+      "confidence": 0.95
+    },
+    "pincode": {
+      "value": "110006",
+      "confidence": 0.99
+    },
+    "document_date": {
+      "value": "07/11/2026",
+      "confidence": 0.99
+    }
+  },
+  "issued_on": "2026-11-07",
+  "raw_notes": "Leave and License Agreement used as address proof."
+}

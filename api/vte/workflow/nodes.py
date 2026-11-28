@@ -136,11 +136,21 @@ def _read_note(ext: Extraction) -> str | None:
     return None
 
 
+def _read_source(provider: object, sha256: str) -> dict:
+    """replayed: the reading came from the recorded demo cache (staff-facing only);
+    model: the live Gemini model that answered (None for a replay or the fake reader)."""
+    replayed = getattr(provider, "was_replayed", None)
+    answered_by = getattr(provider, "answered_by", None)
+    return {"replayed": bool(replayed(sha256)) if replayed else False,
+            "model": answered_by(sha256) if answered_by else None}
+
+
 async def intake_node(state: RunState) -> dict:
     run_id, attempt = UUID(state["run_id"]), state["attempt"]
 
-    async def on_wait(seconds: float) -> None:
-        await bus.emit(state["run_id"], "rate_limited", Stage.intake, {"wait_s": seconds})
+    async def on_wait(seconds: float, reason: str) -> None:
+        await bus.emit(state["run_id"], "rate_limited", Stage.intake,
+                       {"seconds": seconds, "reason": reason})
 
     async def compute() -> list[CheckResult]:
         async with get_pool().connection() as conn:
@@ -163,7 +173,8 @@ async def intake_node(state: RunState) -> dict:
                 "fields_read": sum(bool(f.value) for f in ext.fields.values()),
                 "low_confidence": sum(bool(f.value) and f.confidence < CONFIDENCE_THRESHOLD
                                       for f in ext.fields.values()),
-                "duration_ms": _ms_since(t0), "note": _read_note(ext)})
+                "duration_ms": _ms_since(t0), "note": _read_note(ext),
+                **_read_source(provider, doc.sha256)})
         exts, _ = await _load_extractions(run_id)
         return intake_checks(state["submission"], exts)
 

@@ -2,6 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _API_DIR = Path(__file__).resolve().parent.parent
@@ -21,7 +22,11 @@ class Settings(BaseSettings):
     llm_provider: Literal["gemini", "fake"] = "fake"
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-3.5-flash"
+    # Asked straight away when the main model is busy, rate-limited or hangs; "" = none.
+    gemini_fallback_model: str | None = "gemini-3.5-flash-lite"
     demo_cache: Literal["off", "on", "record"] = "on"
+    # A replayed (recorded) reading waits this long so demo progress visibly ticks.
+    demo_cache_replay_delay_ms: int = 1500
     email_provider: Literal["resend", "console"] = "console"
     resend_api_key: str | None = None
     email_from: str = "onboarding@resend.dev"
@@ -31,6 +36,11 @@ class Settings(BaseSettings):
     # Appended to a run's dataset wherever the workflow touches Neo4j (tests use "__test" so
     # they never write into the real demo graph).
     graph_dataset_suffix: str = ""
+
+    @field_validator("gemini_fallback_model", mode="before")
+    @classmethod
+    def _blank_is_none(cls, v):
+        return None if isinstance(v, str) and not v.strip() else v
 
 
 @lru_cache

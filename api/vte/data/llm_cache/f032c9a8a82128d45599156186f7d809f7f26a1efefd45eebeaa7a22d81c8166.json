@@ -1,0 +1,27 @@
+{
+  "doc_type": "BANK_PROOF",
+  "fields": {
+    "account_number": {
+      "value": "88746207284338",
+      "confidence": 1.0
+    },
+    "ifsc": {
+      "value": "BCBL0KXJ324",
+      "confidence": 1.0
+    },
+    "iban": {
+      "value": null,
+      "confidence": 1.0
+    },
+    "account_holder_name": {
+      "value": "Rajdhani Electricals Pvt Ltd",
+      "confidence": 1.0
+    },
+    "bank_name": {
+      "value": "Bharat Commerce Bank",
+      "confidence": 1.0
+    }
+  },
+  "issued_on": null,
+  "raw_notes": "Period: 23/09/2026 to 23/10/2026"
+}

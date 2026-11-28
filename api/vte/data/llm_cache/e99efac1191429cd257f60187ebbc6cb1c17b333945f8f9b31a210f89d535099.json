@@ -1,0 +1,23 @@
+{
+  "doc_type": "ADDRESS_PROOF",
+  "fields": {
+    "name": {
+      "value": "Sahyadri Spices Private Limited",
+      "confidence": 0.99
+    },
+    "address": {
+      "value": "Gat No 112, Chakan MIDC Phase 2, Pune, Maharashtra",
+      "confidence": 0.99
+    },
+    "pincode": {
+      "value": "410501",
+      "confidence": 0.99
+    },
+    "document_date": {
+      "value": "07/11/2026",
+      "confidence": 0.99
+    }
+  },
+  "issued_on": "2026-11-07",
+  "raw_notes": null
+}
