@@ -1,23 +1,23 @@
 {
-  "doc_type": "UNKNOWN",
+  "doc_type": "ADDRESS_PROOF",
   "fields": {
-    "Bill Date": {
-      "value": "07/11/2026",
-      "confidence": 1.0
-    },
-    "Bill No.": {
-      "value": "1422130680",
-      "confidence": 1.0
-    },
-    "Consumer Name": {
+    "name": {
       "value": "Rajdhani Electricals Pvt Ltd",
-      "confidence": 1.0
+      "confidence": 0.99
     },
-    "Consumer No.": {
-      "value": "932438039051",
-      "confidence": 1.0
+    "address": {
+      "value": "Shop 7, Lamington Road, Grant Road East, Mumbai, Maharashtra",
+      "confidence": 0.99
+    },
+    "pincode": {
+      "value": "400007",
+      "confidence": 0.99
+    },
+    "document_date": {
+      "value": "07/11/2026",
+      "confidence": 0.99
     }
   },
   "issued_on": "2026-11-07",
-  "raw_notes": "The document is an electricity bill cum tax invoice from Western Grid Power Distribution Co. Ltd., which does not fall under the supported document types."
+  "raw_notes": null
 }

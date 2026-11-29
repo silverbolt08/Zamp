@@ -9,16 +9,16 @@
   "1219aa458a7b99771696921e7832df41b5b6c2830b858d748ab5f777da47099b.json": {
     "document": "E2A/rent_agreement.pdf",
     "sha256": "2f89b689741f4d5ec1ed7d83d13307ca57b9913d35d2f76c137b84cc7e10ac84",
-    "model": "gemini-3.5-flash-lite",
-    "seconds": 1.9,
-    "recorded_at": "2026-11-28"
+    "model": "gemini-3.5-flash",
+    "seconds": 20.1,
+    "recorded_at": "2026-11-29T10:00:19+00:00"
   },
   "1559ee8be62e2226603601ca69a732950c1c5ce25be2397fe40da40f6af4c7cc.json": {
     "document": "E2B/broadband_bill.pdf",
     "sha256": "946a84cbca13ca22e5f33c4554c11d80b50062b013e5b41eefcbd1bf2598eacf",
-    "model": "gemini-3.5-flash-lite",
-    "seconds": 1.5,
-    "recorded_at": "2026-11-28"
+    "model": "gemini-3.5-flash",
+    "seconds": 14.1,
+    "recorded_at": "2026-11-29T10:00:33+00:00"
   },
   "34e281bba4cd8db58a6cdd91c73c13d4e9a2ce076d1048a5c50c2b9e89a79118.json": {
     "document": "E1/scan_0012.png",
@@ -51,9 +51,9 @@
   "4c624809c8b4c657a2d0aee40c4f5a9464182832e3aae537a79db23a9fdb06bf.json": {
     "document": "E4/light_bill.pdf",
     "sha256": "c17c23db49fc2748f136196a601fe1655815219ea8d333b014de7fb942ae02bd",
-    "model": "gemini-3.5-flash-lite",
-    "seconds": 1.9,
-    "recorded_at": "2026-11-28"
+    "model": "gemini-3.5-flash",
+    "seconds": 22.1,
+    "recorded_at": "2026-11-29T10:00:55+00:00"
   },
   "62c167afe1c186a735ddd73987f5a7fca26fd9630d51eb04ed1d2e4c4d32db50.json": {
     "document": "E2B/cheque.pdf",

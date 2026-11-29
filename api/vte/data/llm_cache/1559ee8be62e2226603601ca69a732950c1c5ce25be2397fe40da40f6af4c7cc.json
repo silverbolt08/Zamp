@@ -1,6 +1,23 @@
 {
-  "doc_type": "UNKNOWN",
-  "fields": {},
-  "issued_on": null,
-  "raw_notes": "The document is a broadband bill and tax invoice from Skyline Fibernet & Telecom Pvt. Ltd., which does not match any of the supported document types."
+  "doc_type": "ADDRESS_PROOF",
+  "fields": {
+    "name": {
+      "value": "Verma Packaging Pvt Ltd",
+      "confidence": 0.99
+    },
+    "address": {
+      "value": "B 42, Sector 63, Noida, Uttar Pradesh",
+      "confidence": 0.99
+    },
+    "pincode": {
+      "value": "201301",
+      "confidence": 0.99
+    },
+    "document_date": {
+      "value": "07/11/2026",
+      "confidence": 0.99
+    }
+  },
+  "issued_on": "2026-11-07",
+  "raw_notes": null
 }
