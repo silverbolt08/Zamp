@@ -26,7 +26,8 @@ MESSAGE_PROMPT = """You write a short email from a vendor onboarding team to a v
 Rewrite the draft below in a friendly, professional tone.
 Rules:
 - Keep every numbered request, in the same order, as a numbered list (1., 2., ...). Do not add, merge, drop or reinterpret requests.
-- Keep the link exactly as written, if there is one.
+- Keep the link placeholder [PORTAL_LINK] exactly as written, once, in the body. Add no other links.
+- Keep exactly the same number of numbered requests.
 - Do not add any facts, reasons, names, numbers or promises that are not in the draft.
 - Plain text only, no markdown.
 

@@ -89,3 +89,32 @@ async def test_resend_response_without_id_is_still_sent(settings, monkeypatch):
     monkeypatch.setattr(email_mod.resend.Emails, "send", Recorder(result={"weird": 1}))
     r = await email_mod.send("v@example.com", "S", "B")
     assert r.delivery == "sent" and r.provider_id is None
+
+
+async def test_no_recipient_returns_failed_without_raising(settings, monkeypatch):
+    settings(EMAIL_PROVIDER="resend", RESEND_API_KEY="re_key")
+    rec = Recorder()
+    monkeypatch.setattr(email_mod.resend.Emails, "send", rec)
+    for to in (None, "", "  "):
+        assert (await email_mod.send(to, "S", "B")).delivery == "failed"
+    assert rec.payloads == []
+
+
+async def test_idempotency_key_is_passed_to_resend(settings, monkeypatch):
+    settings(EMAIL_PROVIDER="resend", RESEND_API_KEY="re_key")
+    seen = {}
+
+    def fake_send(params, options=None):
+        seen["options"] = options
+        return {"id": "re_9"}
+
+    monkeypatch.setattr(email_mod.resend.Emails, "send", fake_send)
+    r = await email_mod.send("v@example.com", "S", "B", idempotency_key="run1:1")
+    assert r.delivery == "sent" and seen["options"] == {"idempotency_key": "run1:1"}
+
+
+async def test_console_log_masks_portal_token(settings, caplog):
+    settings(EMAIL_PROVIDER="console")
+    with caplog.at_level(logging.INFO, logger="vte.email"):
+        await email_mod.send("v@example.com", "S", "Use http://x/portal/SECRETtok-123 now")
+    assert "SECRETtok" not in caplog.text and "/portal/****" in caplog.text
