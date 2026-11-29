@@ -230,8 +230,8 @@ Generated into `api/synth_out/ground_truth.json` as `{id: {expected: <Decision.s
 | 1 Synthetic data | done (Tasks 5–8), awaiting owner go-ahead |
 | 2 Happy path backend | done (Tasks 9–15 + 15b OCR fix), awaiting owner go-ahead |
 | 3 Live run view + run detail UI | done (Tasks 16–18), awaiting owner go-ahead |
-| 4 Vendor relationship graph | done (Tasks 19–21), awaiting owner go-ahead |
-| 5 Pause and resume + staff review | not started |
+| 4 Vendor relationship graph | done (Tasks 19–21) |
+| 5 Pause and resume + staff review | done (Tasks 21b demo cache + backup model, 22–25), awaiting owner go-ahead; AI-written vendor messages not yet recorded (Gemini 503 on 2026-11-29), demo uses fixed wording |
 | 6 Document integrity + sanctions | not started |
 | 7 Dashboard + evaluation | not started |
 | 8 Hardening + deploy + demo prep | not started |
