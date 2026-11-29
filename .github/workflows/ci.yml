@@ -87,3 +87,27 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start the stack (fake reader, console email)
+        run: |
+          cp .env.example .env
+          sed -i 's/^LLM_PROVIDER=.*/LLM_PROVIDER=fake/; s/^EMAIL_PROVIDER=.*/EMAIL_PROVIDER=console/' .env
+          docker compose up -d --build
+          for i in $(seq 1 60); do curl -fs localhost:8000/api/health && break; sleep 5; done
+          for i in $(seq 1 60); do curl -fs localhost:5173/ >/dev/null && break; sleep 5; done
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Playwright smoke
+        working-directory: web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose logs --tail 200
