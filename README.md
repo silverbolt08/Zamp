@@ -126,7 +126,6 @@ The evaluation runs every vendor to its first decision and reports accuracy, the
 - Resend runs in sandbox mode with `EMAIL_TO_OVERRIDE`, so every email goes to one inbox.
 - Runs execute inside the server process: run one instance (see `DEPLOY.md`).
 - The vendor message stored for staff (and its email) contains the portal link with its raw token; the database stores only the hash for lookups.
-- Checks skipped because a document could not be read show as passed in the timeline (the run still goes to staff review because the document is flagged as unreadable).
 
 ## What I'd build next
 
