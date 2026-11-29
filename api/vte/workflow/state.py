@@ -28,6 +28,7 @@ class RunState(TypedDict):
     # The vendor key before a reply changed it (GSTIN / VAT number / legal name); the graph
     # stage re-keys the run's vendor node, then clears it (R36).
     prev_vendor_key: str | None
+    former_keys: list[str]  # keys of this vendor's REJECTED nodes left behind by a re-key
 
 
 def initial_state(run_id: str, dataset: str, submission: dict, as_of: str,
@@ -35,5 +36,5 @@ def initial_state(run_id: str, dataset: str, submission: dict, as_of: str,
     return RunState(
         run_id=run_id, dataset=dataset, submission=submission, attempt=1, changed=None,
         decision=None, vendor_reply=None, staff_decision=None, as_of=as_of,
-        as_of_pinned=as_of_pinned, replaced_docs=[], prev_vendor_key=None,
+        as_of_pinned=as_of_pinned, replaced_docs=[], prev_vendor_key=None, former_keys=[],
     )

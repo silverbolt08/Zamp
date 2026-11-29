@@ -262,6 +262,23 @@ async def add_message(
     return msg_id
 
 
+async def lock_run_state(conn: AsyncConnection, run_id: UUID) -> tuple[str, object] | None:
+    """(status, decided_at) with the run row locked until the transaction ends."""
+    async with conn.cursor() as cur:
+        await cur.execute(
+            "SELECT status, decided_at FROM runs WHERE id = %s FOR UPDATE", (run_id,))
+        row = await cur.fetchone()
+    return (row[0], row[1]) if row else None
+
+
+async def has_message(conn: AsyncConnection, run_id: UUID, audience: str, subject: str) -> bool:
+    async with conn.cursor() as cur:
+        await cur.execute(
+            "SELECT 1 FROM messages WHERE run_id = %s AND audience = %s AND subject = %s LIMIT 1",
+            (run_id, audience, subject))
+        return await cur.fetchone() is not None
+
+
 async def get_messages(conn: AsyncConnection, run_id: UUID) -> list[MessageOut]:
     async with conn.cursor(row_factory=class_row(MessageOut)) as cur:
         await cur.execute(

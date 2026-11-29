@@ -125,7 +125,8 @@ def _name(submission: dict) -> str:
 
 
 async def graph_stage_checks(driver: AsyncDriver | None, dataset: str, submission: dict,
-                             run_id: str | None) -> list[CheckResult]:
+                             run_id: str | None,
+                             former_keys: list[str] | None = None) -> list[CheckResult]:
     """Upsert the vendor (UNDER_REVIEW), read its shared links, turn them into checks. A
     vendor whose own node was already REJECTED before this run also gets a staff-review
     check (R28). A missing or failing graph is a staff-review check, never a silent pass."""
@@ -140,6 +141,13 @@ async def graph_stage_checks(driver: AsyncDriver | None, dataset: str, submissio
             key = await upsert_vendor(driver, dataset, submission, run_id, "UNDER_REVIEW")
             links = await shared_links(driver, dataset, key)
             standing = await vendor_standing(driver, dataset, key)
+            # A REJECTED node this vendor left under an earlier key (a reply changed its
+            # GSTIN / legal name, R36 "kept") still counts as a previous rejection.
+            for old in former_keys or []:
+                if old != key and not previously_rejected(standing, run_id):
+                    earlier = await vendor_standing(driver, dataset, old)
+                    if previously_rejected(earlier, run_id):
+                        standing = earlier
     except (Neo4jError, DriverError, OSError, TimeoutError):
         log.exception("vendor graph check failed for run %s; flagging for staff", run_id)
         return [unavailable_check()]

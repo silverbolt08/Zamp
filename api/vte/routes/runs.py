@@ -115,6 +115,9 @@ async def get_run_graph(request: Request, run_id: UUID) -> dict:
 NOTE_MAX_CHARS = 2000
 ACTOR_MAX_CHARS = 100
 NOT_WAITING_FOR_STAFF = "This run is not waiting for a staff decision."
+# Zero-width and bidi controls: invisible, and can make a note read differently than stored.
+_INVISIBLE = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]")
+_RAW_CAP = 10  # reject absurd input before cleaning it: 10x the limit
 _LINE_BREAKS = re.compile(r"[\r\n\u0085\u2028\u2029]")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 _CONTROL_BUT_LINES = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")  # keeps \t and \n
@@ -130,6 +133,9 @@ class StaffDecisionIn(BaseModel):
     @field_validator("note")
     @classmethod
     def _note(cls, v: str) -> str:
+        if len(v) > NOTE_MAX_CHARS * _RAW_CAP:
+            raise ValueError(f"The note must be at most {NOTE_MAX_CHARS} characters.")
+        v = _INVISIBLE.sub("", v)
         v = _CONTROL_BUT_LINES.sub("", v.replace("\r\n", "\n").replace("\r", "\n"))
         v = v.strip()
         if not v:
@@ -141,6 +147,9 @@ class StaffDecisionIn(BaseModel):
     @field_validator("actor")
     @classmethod
     def _actor(cls, v: str) -> str:
+        if len(v) > ACTOR_MAX_CHARS * _RAW_CAP:
+            raise ValueError(f"The name must be at most {ACTOR_MAX_CHARS} characters.")
+        v = _INVISIBLE.sub("", v)
         if _LINE_BREAKS.search(v):
             raise ValueError("The name must be one line.")
         v = _CONTROL.sub("", v).strip()

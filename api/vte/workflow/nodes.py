@@ -282,8 +282,9 @@ async def graph_node(state: RunState) -> dict:
             return stage_outcome(list(prior.values()))  # nothing it depends on changed
         driver, dataset = available_driver(), graph_dataset(state["dataset"])
         await _rekey_after_reply(state, driver, dataset, out)
-        results = await graph_stage_checks(driver, dataset, state["submission"],
-                                           state["run_id"])
+        results = await graph_stage_checks(
+            driver, dataset, state["submission"], state["run_id"],
+            former_keys=out.get("former_keys", state.get("former_keys") or []))
         fresh = {r.check_id for r in results}
         if UNAVAILABLE_ID in fresh:
             # The graph could not be read: that says nothing about the earlier links, so they
@@ -323,6 +324,8 @@ async def _rekey_after_reply(state: RunState, driver, dataset: str, out: dict) -
         return
     log.info("run %s: vendor node re-keyed after the reply (%s)", state["run_id"], result)
     out["prev_vendor_key"] = None
+    if result == "kept":  # a REJECTED node stays under the old key: keep checking it (R28)
+        out["former_keys"] = sorted({*(state.get("former_keys") or []), old})
 
 
 async def _write_vendor_status(state: RunState, status: str) -> None:
@@ -549,15 +552,26 @@ async def finalize_node(state: RunState) -> dict:
     run_id, key = UUID(state["run_id"]), state["run_id"]
     sub = state["submission"]
     # The decision first, in one transaction: once committed, a later failure keeps it (R38).
+    # Safe to run again (e.g. recovery re-executing this node after a crash): the run row is
+    # locked, and work already done (final status, staff message, vendor message) is skipped.
+    staff_subject = f"Staff decision: {status}"
     async with get_pool().connection() as conn, conn.transaction():
-        await repo.set_status(conn, run_id, status, decided=True)
+        locked = await repo.lock_run_state(conn, run_id)
+        already = bool(locked and locked[0] == status and locked[1] is not None)
+        if not already:
+            await repo.set_status(conn, run_id, status, decided=True)
         await portal.close_for_run(conn, run_id)
-        await repo.add_message(conn, run_id, "staff", f"Staff decision: {status}",
-                               _staff_note(human, state.get("decision")), "staff", "console")
+        if not await repo.has_message(conn, run_id, "staff", staff_subject):
+            await repo.add_message(conn, run_id, "staff", staff_subject,
+                                   _staff_note(human, state.get("decision")), "staff", "console")
     await _write_vendor_status(state, status)
-    await bus.emit(key, "staff_decided", payload={"decision": status,
-                                                  "actor": human.get("actor")})
+    if not already:
+        await bus.emit(key, "staff_decided", payload={"decision": status,
+                                                      "actor": human.get("actor")})
     msg = template_message(status, {}, None, company_name=_company(sub))
+    async with get_pool().connection() as conn:
+        if await repo.has_message(conn, run_id, "vendor", msg.subject):
+            return {}  # the vendor was already told
     raw_to = sub.get("email")
     to = raw_to.strip() if isinstance(raw_to, str) else ""
     sent = await email.send(to or None, msg.subject, msg.body,

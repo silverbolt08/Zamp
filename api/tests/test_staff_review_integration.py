@@ -359,3 +359,76 @@ async def test_seeded_rejected_vendor_resubmitting_is_flagged(api, neo):
     d = await detail(api, await start(api, "HP"))
     assert d["status"] == "PENDING_STAFF"
     assert "graph.previously_rejected" in d["checks"]
+
+
+# -- fix round 1: idempotent finalize, no duplicate error, R28 hardening ---------------------
+
+
+async def test_finalize_twice_does_its_work_once(api, pg, neo):
+    run_id, _ = await _pending_staff(api)
+    assert (await staff(api, run_id)).status_code == 202
+    await runner.wait_idle(run_id)
+    before = await detail(api, run_id)
+    state = (await runner._graph.aget_state(runner._config(run_id))).values
+    assert state["staff_decision"]["decision"] == "APPROVED"
+
+    await nodes.finalize_node(state)  # e.g. recovery re-executing finalize after a crash
+
+    after = await detail(api, run_id)
+    assert after["status"] == "APPROVED" and after["decided_at"] == before["decided_at"]
+    msgs = await messages(pg, run_id)
+    assert sum(m["subject"] == "Staff decision: APPROVED" for m in msgs) == 1
+    finals = [m for m in msgs if m["audience"] == "vendor"][1:]
+    assert len(finals) == 1
+    assert sum(t == "staff_decided" for t, _, _ in await events(pg, run_id)) == 1
+
+
+async def test_resume_after_first_pass_error_reports_nothing_twice(api, pg):
+    run_id, _ = await _pending_staff(api)
+    async with pg.connection() as conn:
+        await repo.set_status(conn, UUID(run_id), "ERROR")
+    n = len(await events(pg, run_id))
+    await runner._resume(run_id, {"decision": "APPROVED", "note": NOTE, "actor": ACTOR},
+                         None, runner.AWAIT_STAFF, None)
+    assert len(await events(pg, run_id)) == n  # no second error / run_finished
+    assert (await detail(api, run_id))["status"] == "ERROR"
+
+
+async def test_rejected_node_left_under_an_old_key_still_flags(neo):
+    from vte.checks.graph_check import graph_stage_checks
+    ds = graph_dataset("demo")
+    old_sub, _ = _sub("scenarios/HP")
+    await upsert_vendor(neo, ds, old_sub, "earlier-run", "UNDER_REVIEW")
+    await set_vendor_status(neo, ds, vendor_key(old_sub), "REJECTED", run_id="earlier-run")
+    new_sub = {**old_sub, "legal_name": old_sub["legal_name"] + " Renamed"}
+    assert vendor_key(new_sub) != vendor_key(old_sub)
+
+    plain = await graph_stage_checks(neo, ds, new_sub, "this-run")
+    flagged = await graph_stage_checks(neo, ds, new_sub, "this-run",
+                                       former_keys=[vendor_key(old_sub)])
+    assert "graph.previously_rejected" not in {c.check_id for c in plain}
+    assert "graph.previously_rejected" in {c.check_id for c in flagged}
+
+
+async def test_hard_fail_still_rejects_a_previously_rejected_vendor(api, neo):
+    sub, _ = _sub("scenarios/E1")
+    ds = graph_dataset("demo")
+    await upsert_vendor(neo, ds, sub, "earlier-run", "UNDER_REVIEW")
+    await set_vendor_status(neo, ds, vendor_key(sub), "REJECTED", run_id="earlier-run")
+    run_id = await start(api, "E1")
+    d = await detail(api, run_id)
+    assert d["status"] == "REJECTED"
+    assert d["checks"]["graph.previously_rejected"]["outcome"] == "staff_review"
+
+
+async def test_staff_input_drops_invisible_characters_and_caps_raw_size(api, pg):
+    run_id, _ = await _pending_staff(api)
+    resp = await staff(api, run_id, note="\u200b\u202e \u2066", actor=ACTOR)
+    assert resp.status_code == 422  # nothing visible left
+    resp = await staff(api, run_id, note="x" * 20001)
+    assert resp.status_code == 422
+    resp = await staff(api, run_id, note="ok\u200b note", actor="Pri\u202eya")
+    assert resp.status_code == 202, resp.text
+    await runner.wait_idle(run_id)
+    hd = (await detail(api, run_id))["human_decision"]
+    assert hd["note"] == "ok note" and hd["actor"] == "Priya"

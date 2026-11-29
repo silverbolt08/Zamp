@@ -179,6 +179,15 @@ async def _resume(key: str, value: dict, prev: asyncio.Task | None, node: str,
     if prev is not None and not prev.done():
         await asyncio.wait({prev})  # holds the lock anyway; this keeps the reference alive
     async with _lock(key):
+        try:
+            if await _status(run_id) == RunStatus.ERROR.value:
+                # The first pass failed after this resume was claimed (e.g. a staff click
+                # before the pause, then communication failed): it already reported the
+                # error and run_finished once; never report them twice.
+                log.warning("run %s ended in ERROR before its resume could run", key)
+                return
+        except Exception:
+            log.exception("run %s: could not read its status before resuming", key)
         if announce is not None:
             try:
                 await announce(key, value)
