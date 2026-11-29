@@ -119,6 +119,49 @@ async def upsert_vendor(driver: AsyncDriver, dataset: str, submission: dict,
     return key
 
 
+async def _rekey_tx(tx: AsyncManagedTransaction, dataset: str, old: str, new: str,
+                   run_id: str) -> str:
+    res = await tx.run(
+        "MATCH (v:Vendor {dataset: $dataset, key: $old}) WHERE v.run_id = $run_id "
+        "OPTIONAL MATCH (o:Vendor {dataset: $dataset, key: $new}) "
+        "RETURN v.status AS status, o IS NOT NULL AS taken LIMIT 1",
+        dataset=dataset, old=old, new=new, run_id=run_id)
+    row = await res.single()
+    if row is None:
+        return "none"
+    if row["status"] == "REJECTED":
+        return "kept"  # sticky rejection: never renamed, never stripped
+    if not row["taken"]:
+        await tx.run("MATCH (v:Vendor {dataset: $dataset, key: $old}) WHERE v.run_id = $run_id "
+                     "SET v.key = $new", dataset=dataset, old=old, new=new, run_id=run_id)
+        return "renamed"
+    # Another node already holds the new key: the upsert lands there. Strip this run's
+    # old node of its identifiers (dropping orphans) and delete it once nothing links to it.
+    await tx.run(
+        "MATCH (v:Vendor {dataset: $dataset, key: $old})-[r]->(n) WHERE v.run_id = $run_id "
+        "DELETE r WITH DISTINCT n WHERE NOT (n)--() DELETE n",
+        dataset=dataset, old=old, run_id=run_id)
+    await tx.run(
+        "MATCH (v:Vendor {dataset: $dataset, key: $old}) WHERE v.run_id = $run_id "
+        "AND NOT (v)--() DELETE v", dataset=dataset, old=old, run_id=run_id)
+    return "detached"
+
+
+async def rekey_vendor(driver: AsyncDriver, dataset: str, old: str, new: str,
+                       run_id: str) -> str:
+    """Move this run's vendor node from `old` to `new` key after a reply changed the GSTIN,
+    VAT number or legal name, so the next upsert updates it instead of forking a second
+    node that would link to itself (R36). Only the node this run last wrote (run_id) is
+    touched, a REJECTED node is never touched, and a node that already has `new` is never
+    merged into: in that case this run's old node is detached from its identifiers and
+    deleted if nothing else links to it. Returns "renamed", "detached", "kept" (REJECTED) or
+    "none" (no such node)."""
+    if old == new:
+        return "none"
+    async with driver.session() as session:
+        return await session.execute_write(_rekey_tx, dataset, old, new, run_id)
+
+
 async def set_vendor_status(driver: AsyncDriver, dataset: str, key: str, status: str) -> None:
     """Set the vendor's status. A REJECTED vendor stays REJECTED unless this is a terminal
     decision (APPROVED or REJECTED); a pending status never downgrades a rejection."""

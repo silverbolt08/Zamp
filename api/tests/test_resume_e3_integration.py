@@ -1,9 +1,14 @@
 """Pause for the vendor, resume the same run from the portal reply, re-check only what changed."""
 import hashlib
+import json
 from collections import defaultdict
+from datetime import date
 
 import httpx
 import pytest
+from portal_helpers import (
+    SCENARIOS as SCENARIO_DIR,
+)
 from portal_helpers import (
     check_rows,
     detail,
@@ -23,6 +28,7 @@ from vte.identity import vendor_key
 from vte.llm import load_truth_index
 from vte.main import create_app
 from vte.workflow import nodes, runner
+from vte.workflow import state as wf_state
 
 
 @pytest.fixture
@@ -67,6 +73,9 @@ async def test_e3_pending_then_reply_then_approved_same_run(api, pg):
     assert d["portal_url"] is None and d["decided_at"] is not None
     attempts = _attempts(await check_rows(pg, run_id))
     assert all(a == [1] for cid, a in attempts.items() if cid.startswith("format.")), attempts
+    assert {cid for cid, a in attempts.items() if 2 in a} == {
+        "intake.required.ADDRESS_PROOF", "extract.ADDRESS_PROOF",
+        "consistency.address_proof_age", "consistency.match.address"}, attempts
     assert attempts["intake.required.ADDRESS_PROOF"] == [1, 2]
     assert attempts["consistency.address_proof_age"] == [1, 2]
     assert d["checks"]["intake.required.ADDRESS_PROOF"]["attempt"] == 2
@@ -185,3 +194,86 @@ async def test_reference_values_use_full_history(api, pg, monkeypatch):
     assert sorted(req) == [1, 2]  # superseded attempt-1 result included
     assert len(history) > len(seen[1][0])
 
+
+
+async def _submit_e3(api, **overrides) -> str:
+    """E3 through POST /api/runs (no as_of: the run is not pinned)."""
+    folder = SCENARIO_DIR / "E3"
+    sub = json.loads((folder / "submission.json").read_text("utf-8"))
+    names = sub.pop("documents")
+    sub.update(overrides)
+    files = [("files", (n, (folder / n).read_bytes(), "application/octet-stream"))
+             for n in names]
+    resp = await api.post("/api/runs", data={"submission": json.dumps(sub)}, files=files)
+    assert resp.status_code == 202, resp.text
+    run_id = resp.json()["run_id"]
+    await runner.wait_idle(run_id)
+    return run_id
+
+
+def _freeze(monkeypatch, day: date) -> None:
+    monkeypatch.setattr(wf_state, "today", lambda: day)
+
+
+async def test_gstin_correction_rekeys_the_vendor_node(api, pg, neo, monkeypatch):
+    """R36: a reply that corrects the GSTIN moves the run's vendor node to the new key: one
+    node, no link to itself, and runs.vendor_key follows."""
+    _freeze(monkeypatch, date(2026, 11, 27))
+    good = "32BWWCC9409C1ZA"
+    run_id = await _submit_e3(api, gstin="32BWWCC9409C1ZB")  # typo: checksum fails
+    d = await detail(api, run_id)
+    assert d["status"] == "PENDING_VENDOR"
+    token = await token_of(api, run_id)
+    issues = (await api.get(f"/api/portal/{token}")).json()["issues"]
+    assert any(i["field"] == "gstin" for i in issues)
+    slot = next(i for i in issues if i["doc_type"] == "ADDRESS_PROOF")
+    resp = await reply(api, token, {f"doc_{slot['index']}": e3_reply_file()["doc_0"]},
+                       fields={"gstin": good})
+    assert resp.status_code == 202, resp.text
+    await runner.wait_idle(run_id)
+
+    d = await detail(api, run_id)
+    assert d["status"] == "APPROVED", {
+        k: c["summary"] for k, c in d["checks"].items() if c["outcome"] != "ok"}
+    new_key = vendor_key(d["submission"])
+    assert new_key.startswith(good)
+    records, _, _ = await neo.execute_query(
+        "MATCH (v:Vendor {dataset: $ds}) WHERE v.run_id = $run RETURN v.key AS key",
+        ds=graph_dataset("demo"), run=run_id)
+    assert [r["key"] for r in records] == [new_key]
+    async with pg.connection() as conn:
+        cur = await conn.execute("SELECT vendor_key FROM runs WHERE id = %s", (run_id,))
+        assert (await cur.fetchone())[0] == new_key
+    links = [c for k, c in d["checks"].items() if k.startswith("graph.") and c["outcome"] != "ok"]
+    assert links == []
+    gst = [r for r in (await neo.execute_query(
+        "MATCH (:Vendor {dataset: $ds, key: $k})-[:HAS_GSTIN]->(g) RETURN g.value AS v",
+        ds=graph_dataset("demo"), k=new_key))[0]]
+    assert [r["v"] for r in gst] == [good]
+
+
+async def test_unpinned_recheck_uses_the_reply_date(api, pg, monkeypatch):
+    """R37: an unpinned run judges the reply's documents on the day they arrive. E3's reply
+    bill is dated 18/11/2026, after this run started on 13/11."""
+    _freeze(monkeypatch, date(2026, 11, 13))
+    run_id = await _submit_e3(api)
+    assert (await detail(api, run_id))["status"] == "PENDING_VENDOR"
+    _freeze(monkeypatch, date(2026, 11, 20))
+    token = await token_of(api, run_id)
+    assert (await reply(api, token, e3_reply_file())).status_code == 202
+    await runner.wait_idle(run_id)
+    d = await detail(api, run_id)
+    assert d["status"] == "APPROVED", d["checks"]["consistency.address_proof_age"]["summary"]
+
+
+async def test_pinned_as_of_never_moves(api, pg, monkeypatch):
+    _freeze(monkeypatch, date(2026, 11, 20))
+    resp = await api.post("/api/demo/scenarios/E3/run", params={"as_of": "2026-11-13"})
+    run_id = resp.json()["run_id"]
+    await runner.wait_idle(run_id)
+    token = await token_of(api, run_id)
+    assert (await reply(api, token, e3_reply_file())).status_code == 202
+    await runner.wait_idle(run_id)
+    d = await detail(api, run_id)
+    assert d["status"] == "PENDING_STAFF"  # judged against the pinned 13/11: "future" date
+    assert "future" in d["checks"]["consistency.address_proof_age"]["summary"]

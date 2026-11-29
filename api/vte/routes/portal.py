@@ -154,7 +154,13 @@ async def post_reply(request: Request, token: str) -> dict:
     async with pool_or_503(request).connection() as conn, conn.transaction():
         # The database decides who may resume: one conditional UPDATE, in the same
         # transaction that stores the reply. A second reply finds the run RUNNING: 409.
-        if not await repo.claim_for_reply(conn, run_id):
+        # The claim is bound to this token: a link closed (or expired) since the check
+        # above, e.g. by a reply from another tab whose re-check opened a new round, gets 410.
+        if not await repo.claim_for_reply(conn, run_id, portal.hash_token(token)):
+            try:
+                await portal.open_token(conn, token)
+            except (TokenUnknown, TokenClosed) as exc:
+                _token_error(exc)
             raise HTTPException(409, BUSY)
         attempt = await repo.next_reply_attempt(conn, run_id)
         documents, doc_ids = [], []

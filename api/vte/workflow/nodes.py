@@ -22,12 +22,13 @@ from vte.db.pool import get_pool
 from vte.decision import decide
 from vte.events import bus
 from vte.graphdb.client import available_driver, graph_dataset
-from vte.graphdb.writer import set_vendor_status
+from vte.graphdb.writer import rekey_vendor, set_vendor_status
 from vte.identity import vendor_key
 from vte.llm import get_provider
 from vte.llm.schemas import Extraction
 from vte.messages import compose_vendor_message, staff_summary
 from vte.models import CheckResult, Evidence, IssueCode, Outcome, Stage
+from vte.workflow import state as wf_state
 from vte.workflow.state import RunState
 
 log = logging.getLogger(__name__)
@@ -271,6 +272,7 @@ async def graph_node(state: RunState) -> dict:
     """Upsert the vendor into the relationship graph and check its shared identifiers."""
     run_id = UUID(state["run_id"])
     changed = graph_changed(state.get("changed"))
+    out: dict = {}
 
     async def body() -> tuple[str, str]:
         async with get_pool().connection() as conn:
@@ -278,8 +280,10 @@ async def graph_node(state: RunState) -> dict:
                      if c.stage is Stage.graph}
         if prior and not should_run(["graph"], changed):
             return stage_outcome(list(prior.values()))  # nothing it depends on changed
-        results = await graph_stage_checks(available_driver(), graph_dataset(state["dataset"]),
-                                           state["submission"], state["run_id"])
+        driver, dataset = available_driver(), graph_dataset(state["dataset"])
+        await _rekey_after_reply(state, driver, dataset, out)
+        results = await graph_stage_checks(driver, dataset, state["submission"],
+                                           state["run_id"])
         fresh = {r.check_id for r in results}
         if UNAVAILABLE_ID in fresh:
             # The graph could not be read: that says nothing about the earlier links, so they
@@ -296,7 +300,29 @@ async def graph_node(state: RunState) -> dict:
         return stage_outcome(results + kept)
 
     await _staged(state, Stage.graph, body)
-    return {}
+    return out
+
+
+async def _rekey_after_reply(state: RunState, driver, dataset: str, out: dict) -> None:
+    """A reply changed the vendor key (GSTIN / VAT number / legal name): move this run's node
+    to the new key before the upsert (R36; the rules are in writer.rekey_vendor). On a graph
+    error the old key stays in state, so the next graph check tries again."""
+    old, new = state.get("prev_vendor_key"), vendor_key(state["submission"])
+    if not old:
+        return
+    if not new or new == old:
+        out["prev_vendor_key"] = None
+        return
+    if driver is None:
+        return
+    try:
+        async with asyncio.timeout(GRAPH_TIMEOUT_S):
+            result = await rekey_vendor(driver, dataset, old, new, state["run_id"])
+    except Exception:  # the graph check itself reports an unavailable graph
+        log.exception("could not re-key the vendor node of run %s", state["run_id"])
+        return
+    log.info("run %s: vendor node re-keyed after the reply (%s)", state["run_id"], result)
+    out["prev_vendor_key"] = None
 
 
 async def _write_vendor_status(state: RunState, status: str) -> None:
@@ -419,6 +445,10 @@ async def apply_vendor_reply_node(state: RunState) -> dict:
     files are no longer checked (an unreadable file never satisfied a required document, so
     the required-document checks still ask for whatever is missing). A note adds a VENDOR_NOTE
     staff-review check, intake.vendor_note.<attempt>.
+
+    A changed vendor key (GSTIN / VAT number / legal name) is stored on the run in the same
+    transaction as the submission, and the old key goes to `prev_vendor_key` for the graph
+    stage (R36). An unpinned as_of moves to today (R37).
     """
     reply = state.get("vendor_reply") or {}
     run_id = UUID(state["run_id"])
@@ -441,8 +471,12 @@ async def apply_vendor_reply_node(state: RunState) -> dict:
                 if doc_id and doc_id not in replaced:
                     replaced.append(doc_id)
                     changed.add("doc:UNKNOWN")
+    old_key, new_key = vendor_key(state["submission"]), vendor_key(sub)
+    rekey = new_key is not None and new_key != old_key
     async with get_pool().connection() as conn, conn.transaction():
         await repo.update_submission(conn, run_id, sub)
+        if rekey:
+            await repo.set_vendor_key(conn, run_id, new_key)
     ch = graph_changed(sorted(changed))
     await bus.emit(state["run_id"], "resumed", payload={"attempt": attempt, "changed": ch})
     note = (reply.get("note") or "").strip()
@@ -452,5 +486,12 @@ async def apply_vendor_reply_node(state: RunState) -> dict:
             f"intake.vendor_note.{attempt}", Stage.intake, IssueCode.VENDOR_NOTE,
             f'Vendor note: "{excerpt}"', _NOTE_RULE,
             [Evidence(field="note", extracted_value=note)], ["note"])])
-    return {"submission": sub, "attempt": attempt, "changed": ch, "vendor_reply": None,
-            "replaced_docs": replaced}
+    out = {"submission": sub, "attempt": attempt, "changed": ch, "vendor_reply": None,
+           "replaced_docs": replaced}
+    if rekey:  # an earlier key not yet applied wins: that is the node the graph still has
+        out["prev_vendor_key"] = state.get("prev_vendor_key") or old_key
+    if not state.get("as_of_pinned"):
+        # What the vendor sends now is judged on the day it arrives, so a bill issued after
+        # the run started is not dated in the future (R37). A pinned as_of never moves.
+        out["as_of"] = wf_state.today().isoformat()
+    return out

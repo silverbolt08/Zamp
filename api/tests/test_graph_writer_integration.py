@@ -165,3 +165,37 @@ async def test_seed_if_empty_repairs_partial_seed(neo):
     assert await _count(neo, "MATCH (v:Vendor {dataset:'test'}) RETURN count(v)") == len(
         SEED_VENDORS)
     assert await seed_if_empty(neo, DS) is False
+
+
+async def test_rekey_vendor_renames_detaches_or_keeps(neo):
+    """R36: a reply that changes the vendor key moves only this run's node; it never merges
+    into another node and never touches a REJECTED one."""
+    from vte.graphdb.writer import rekey_vendor
+    from vte.identity import vendor_key
+
+    fixed = {**SUB, "gstin": "27AAACK1234F1Z6"}
+    old, new = vendor_key(SUB), vendor_key(fixed)
+
+    await upsert_vendor(neo, DS, SUB, "run-1", "UNDER_REVIEW")
+    assert await rekey_vendor(neo, DS, old, new, "run-other") == "none"  # not this run's
+    assert await rekey_vendor(neo, DS, old, new, "run-1") == "renamed"
+    await upsert_vendor(neo, DS, fixed, "run-1", "UNDER_REVIEW")
+    assert await _count(neo, "MATCH (v:Vendor {dataset: $ds}) RETURN count(v)", ds=DS) == 1
+    assert await _count(neo, "MATCH (:Vendor {dataset: $ds})-[:HAS_GSTIN]->(g) "
+                             "RETURN count(g)", ds=DS) == 1  # the old GSTIN was detached
+
+    # the new key is already taken by another node: strip and drop this run's old node
+    await upsert_vendor(neo, DS, SUB, "run-2", "UNDER_REVIEW")
+    assert await rekey_vendor(neo, DS, old, new, "run-2") == "detached"
+    assert await _count(neo, "MATCH (v:Vendor {dataset: $ds, key: $k}) RETURN count(v)",
+                        ds=DS, k=old) == 0
+    assert await _count(neo, "MATCH (v:Vendor {dataset: $ds, key: $k}) RETURN count(v)",
+                        ds=DS, k=new) == 1
+
+    # a REJECTED node is never renamed or stripped
+    await upsert_vendor(neo, DS, SUB, "run-3", "UNDER_REVIEW")
+    await set_vendor_status(neo, DS, old, "REJECTED")
+    assert await rekey_vendor(neo, DS, old, vendor_key({**SUB, "gstin": "27AAACK1234F1Z7"}),
+                              "run-3") == "kept"
+    assert await _count(neo, "MATCH (v:Vendor {dataset: $ds, key: $k})-->() RETURN count(*)",
+                        ds=DS, k=old) > 0

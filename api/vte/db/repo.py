@@ -233,6 +233,11 @@ async def update_submission(conn: AsyncConnection, run_id: UUID, submission: dic
     )
 
 
+async def set_vendor_key(conn: AsyncConnection, run_id: UUID, key: str) -> None:
+    await conn.execute(
+        "UPDATE runs SET vendor_key = %s, updated_at = now() WHERE id = %s", (key, run_id))
+
+
 async def add_message(
     conn: AsyncConnection,
     run_id: UUID,
@@ -289,14 +294,18 @@ async def open_portal_url(conn: AsyncConnection, run_id: UUID) -> str | None:
         return row[0] if await cur.fetchone() else None
 
 
-async def claim_for_reply(conn: AsyncConnection, run_id: UUID) -> bool:
-    """Move a run waiting for the vendor to RUNNING; False if it was not waiting (someone else
-    claimed it, or it moved on). One conditional statement: two replies cannot both win."""
+async def claim_for_reply(conn: AsyncConnection, run_id: UUID, token_hash: str) -> bool:
+    """Move a run waiting for the vendor to RUNNING through this token. False if the run was
+    not waiting (someone else claimed it, or it moved on) or the token is no longer open
+    (closed by an earlier reply or a newer link, or expired). One conditional statement: two
+    replies cannot both win, and a link from an earlier round can never act on a later one."""
     async with conn.cursor() as cur:
         await cur.execute(
             "UPDATE runs SET status = 'RUNNING', pending_since = NULL, updated_at = now() "
-            "WHERE id = %s AND status = 'PENDING_VENDOR' RETURNING id",
-            (run_id,),
+            "WHERE id = %s AND status = 'PENDING_VENDOR' AND EXISTS ("
+            "  SELECT 1 FROM portal_tokens t WHERE t.token_hash = %s AND t.run_id = runs.id"
+            "  AND t.closed_at IS NULL AND t.expires_at > now()) RETURNING id",
+            (run_id, token_hash),
         )
         return await cur.fetchone() is not None
 

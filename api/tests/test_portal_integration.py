@@ -4,7 +4,8 @@ import hashlib
 import io
 import json
 import logging
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 import httpx
 import pytest
@@ -162,6 +163,18 @@ def _assert_no_refs(text: str, checks, own: str = "") -> None:
 # -- replies --------------------------------------------------------------------------------
 
 
+def _locked_pdf() -> bytes:
+    from portal_helpers import E3_REPLY
+    from pypdf import PdfReader, PdfWriter
+    w = PdfWriter()
+    for page in PdfReader(E3_REPLY).pages:
+        w.add_page(page)
+    w.encrypt("secret")
+    buf = io.BytesIO()
+    w.write(buf)
+    return buf.getvalue()
+
+
 def _jpeg_photo() -> bytes:
     img = Image.new("RGB", (64, 48), (200, 150, 120))  # a "selfie": no document at all
     buf = io.BytesIO()
@@ -198,6 +211,18 @@ async def test_bad_file_reply_keeps_run_pending(api, pg):
     assert d["status"] == "PENDING_VENDOR"
     bad = [c for c in d["checks"].values() if c["issue_code"] == "DOC_UNREADABLE"]
     assert len(bad) == 1  # the photo; the earlier empty file's request was replaced
+    token3 = await token_of(api, run_id)
+
+    issues = (await api.get(f"/api/portal/{token3}")).json()["issues"]
+    unreadable = next(i for i in issues if i["kind"] == "document" and i["doc_type"] is None)
+    resp = await reply(api, token3, {f"doc_{unreadable['index']}":
+                                     ("locked.pdf", _locked_pdf(), "application/pdf")})
+    assert resp.status_code == 202, resp.text
+    await runner.wait_idle(run_id)
+    d = await detail(api, run_id)
+    assert d["status"] == "PENDING_VENDOR"
+    bad = [c for c in d["checks"].values() if c["issue_code"] == "DOC_UNREADABLE"]
+    assert len(bad) == 1  # the password-protected PDF
     token3 = await token_of(api, run_id)
 
     big = b"%PDF-1.4\n" + b"0" * (25 * 1024 * 1024)
@@ -294,10 +319,12 @@ async def test_concurrent_reply_returns_409(api, pg):
 async def test_reply_claim_is_atomic(pg):
     """Two transactions claim the same paused run at once: exactly one wins."""
     run_id = await _pending_run(pg)
+    async with pg.connection() as conn:
+        token = await portal.issue_token(conn, run_id)
 
     async def claim():
         async with pg.connection() as conn, conn.transaction():
-            won = await repo.claim_for_reply(conn, run_id)
+            won = await repo.claim_for_reply(conn, run_id, portal.hash_token(token))
             await asyncio.sleep(0.2)  # hold the transaction open while the other tries
             return won
 
@@ -305,6 +332,50 @@ async def test_reply_claim_is_atomic(pg):
     assert sorted(results) == [False, True]
     async with pg.connection() as conn:
         assert (await repo.get_run(conn, run_id))["status"] == "RUNNING"
+
+
+async def test_claim_needs_an_open_token(pg):
+    run_id = await _pending_run(pg)
+    async with pg.connection() as conn:
+        old = await portal.issue_token(conn, run_id)
+        new = await portal.issue_token(conn, run_id)  # closes the old link
+        async with conn.transaction():
+            assert not await repo.claim_for_reply(conn, run_id, portal.hash_token(old))
+        await conn.execute("UPDATE portal_tokens SET expires_at = now() - interval '1 s' "
+                           "WHERE token_hash = %s", (portal.hash_token(new),))
+        async with conn.transaction():
+            assert not await repo.claim_for_reply(conn, run_id, portal.hash_token(new))
+        assert (await repo.get_run(conn, run_id))["status"] == "PENDING_VENDOR"
+
+
+async def test_old_link_after_the_next_round_opened_is_410(api, pg, monkeypatch):
+    """I3: a reply that passed the link check, then finished uploading after another reply's
+    re-check opened a new round, must not act: 410, and the new link stays open."""
+    run_id = await start(api, "E3")
+    old = await token_of(api, run_id)
+    resp = await reply(api, old, {"doc_0": ("empty.pdf", b"", "application/pdf")})
+    assert resp.status_code == 202
+    await runner.wait_idle(run_id)
+    new = await token_of(api, run_id)
+    assert new != old
+
+    real = portal.open_token
+    calls = []
+
+    async def stale_first(conn, token):
+        calls.append(token)
+        if len(calls) == 1:  # the check ran back when the old link was still open
+            return portal.OpenToken(UUID(run_id), datetime.now(UTC))
+        return await real(conn, token)
+
+    monkeypatch.setattr(portal, "open_token", stale_first)
+    resp = await reply(api, old, e3_reply_file())
+    assert resp.status_code == 410, resp.text
+    monkeypatch.setattr(portal, "open_token", real)
+    assert await token_of(api, run_id) == new
+    assert (await detail(api, run_id))["status"] == "PENDING_VENDOR"
+    assert await _count(pg, "SELECT count(*) FROM vendor_replies WHERE run_id = %s",
+                        run_id) == 1
 
 
 async def test_reply_while_rechecking_is_409(api, pg, monkeypatch):
