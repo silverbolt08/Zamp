@@ -5,6 +5,7 @@ A field the OCR cannot confirm is downgraded to staff review, never rejected.
 from __future__ import annotations
 
 import asyncio
+import io
 import re
 
 from vte.checks.catalog import make_result
@@ -70,7 +71,37 @@ def classify_text(ocr: str) -> DocType:
     return winners[0] if top > 0 and len(winners) == 1 else DocType.UNKNOWN
 
 
+UNOPENABLE = "unopenable"
+
+
+def opens(content: bytes, mime: str) -> bool:
+    """False for an empty file, a PDF pdfium cannot open (corrupt, password-protected) or
+    with no pages, or an image Pillow cannot decode."""
+    if not content:
+        return False
+    try:
+        if mime == "application/pdf":
+            import pypdfium2 as pdfium
+
+            pdf = pdfium.PdfDocument(content)
+            try:
+                return len(pdf) > 0
+            finally:
+                pdf.close()
+        from PIL import Image
+
+        with Image.open(io.BytesIO(content)) as img:
+            img.verify()
+        return True
+    except Exception:  # noqa: BLE001 -- any failure to open means "unreadable file"
+        return False
+
+
 async def extract_document(provider: LLMProvider, doc: DocumentRow) -> Extraction:
+    """Read one document. A file that cannot even be opened is not sent to the model: it is
+    UNKNOWN with no fields (so intake asks the vendor for a readable copy: DOC_UNREADABLE)."""
+    if not await asyncio.to_thread(opens, doc.content, doc.mime):
+        return Extraction(doc_type=DocType.UNKNOWN, fields={}, raw_notes=UNOPENABLE)
     try:
         ext = await provider.extract(
             DocumentInput(sha256=doc.sha256, mime=doc.mime, content=doc.content)

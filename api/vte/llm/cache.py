@@ -2,7 +2,10 @@
 
 Keys are sha256(PROMPT_VERSION + kind + ident); for documents ident is the document's
 sha256. Files are pretty JSON dumps of the result model under vte/data/llm_cache/.
-A replay waits `replay_delay_ms` so per-document progress still visibly ticks in the demo,
+Modes: `on` replays a recording and calls the live reader on a miss; `record` always calls
+live and writes; `fill` replays a hit and, on a miss, calls live and writes the result (how
+vendor messages are recorded: run the demo scenarios with DEMO_CACHE=fill); `off` never reads
+or writes. A replay waits `replay_delay_ms` so per-document progress still visibly ticks in the demo,
 and is reported through `was_replayed()` so staff can see it was a recorded reading.
 """
 import asyncio
@@ -40,7 +43,7 @@ class CachedProvider:
     def __init__(
         self,
         inner: LLMProvider,
-        mode: Literal["off", "on", "record"] = "on",
+        mode: Literal["off", "on", "record", "fill"] = "on",
         cache_dir: Path | None = None,
         replay_delay_ms: int = 0,
     ):
@@ -75,15 +78,15 @@ class CachedProvider:
             raise
 
     async def _cached(self, key: str, model: type[BaseModel], call):
-        """(result, replayed)."""
-        if self._mode == "on":
+        """(result, replayed). on/fill replay a hit; record/fill write what a live call returns."""
+        if self._mode in ("on", "fill"):
             hit = self._read(key, model)
             if hit is not None:
                 if self._delay_s:
                     await asyncio.sleep(self._delay_s)
                 return hit, True
         result = await call()
-        if self._mode == "record":
+        if self._mode in ("record", "fill"):
             self._write(key, result)
         return result, False
 

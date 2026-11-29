@@ -15,7 +15,8 @@ from vte.graphdb.client import (
     set_available,
 )
 from vte.graphdb.writer import seed_if_empty
-from vte.routes import demo, health, runs
+from vte.portal import TokenLogFilter
+from vte.routes import demo, health, portal, runs
 from vte.workflow import runner
 from vte.workflow.build import build_graph
 
@@ -25,6 +26,10 @@ if sys.platform == "win32":
     # psycopg's async mode cannot run on the default Proactor loop (local dev on Windows).
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
+
+# Portal links carry a bearer token in the path: never write it to the access log.
+for _name in ("uvicorn.access", "uvicorn.error"):
+    logging.getLogger(_name).addFilter(TokenLogFilter())
 
 STARTUP_TIMEOUT_S = 5
 SEED_TIMEOUT_S = 30
@@ -93,6 +98,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router, prefix="/api")
     app.include_router(runs.router, prefix="/api")
     app.include_router(demo.router, prefix="/api")
+    app.include_router(portal.router, prefix="/api")
     return app
 
 

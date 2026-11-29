@@ -270,3 +270,32 @@ async def test_reading_reclassified_by_ocr_with_no_fields_goes_to_staff_review()
     [res] = extraction_checks({str(doc.id): ext}, {}, "IN")
     assert res.outcome == Outcome.staff_review and res.issue_code == IssueCode.LOW_CONFIDENCE
     assert res.summary == "No fields could be read from the document"
+
+
+async def test_unopenable_files_are_unknown_without_a_model_call():
+    """Review Focus 1: an empty file, a password-protected PDF and a broken image are never
+    sent to the model; intake asks the vendor for a readable copy (DOC_UNREADABLE)."""
+    import io as _io
+
+    from pypdf import PdfReader, PdfWriter
+
+    class Boom:
+        async def extract(self, doc):
+            raise AssertionError("model must not be called")
+
+    src = SYNTH / "scenarios/HP/GST_Certificate.pdf"
+    w = PdfWriter()
+    for page in PdfReader(src).pages:
+        w.add_page(page)
+    w.encrypt("secret")
+    buf = _io.BytesIO()
+    w.write(buf)
+    for content, mime in ((b"", "application/pdf"), (buf.getvalue(), "application/pdf"),
+                          (b"\x89PNG\r\n\x1a\nbroken", "image/png")):
+        doc = DocumentRow(id=uuid.uuid4(), run_id=uuid.uuid4(), filename="f", mime=mime,
+                          size_bytes=len(content), sha256=hashlib.sha256(content).hexdigest(),
+                          content=content, doc_type=None, source="vendor_reply", attempt=2)
+        ext = await extract_document(Boom(), doc)
+        assert ext.doc_type == DocType.UNKNOWN and ext.fields == {}
+        checks = intake_checks({"country": "IN"}, {str(doc.id): ext})
+        assert any(c.issue_code == IssueCode.DOC_UNREADABLE for c in checks)

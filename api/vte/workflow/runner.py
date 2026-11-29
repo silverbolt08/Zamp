@@ -1,35 +1,50 @@
-"""Runs one vendor's graph as a background task. One task per run, never two at once."""
+"""Runs one vendor's graph as a background task. One invocation per run at a time.
+
+Each run has an asyncio.Lock held for the whole of a graph invocation (first pass or resume),
+so a resume that arrives while the first pass is still finishing (between the vendor message
+and the interrupt) waits for it instead of racing it. Who may resume at all is decided in the
+database (the portal reply's conditional claim); the lock and the "is the thread waiting at
+await_vendor" check are the in-process second guard.
+
+After an invocation returns, a checkpoint with pending `next` nodes means the run is paused
+(waiting for the vendor): no run_finished. run_finished is emitted only for APPROVED,
+REJECTED and ERROR. The checkpoint lives in Postgres, so a paused run can be resumed by a
+fresh process after a restart.
+"""
 import asyncio
 import logging
 from datetime import date
 from uuid import UUID
 
 from langgraph.graph.state import CompiledStateGraph
+from langgraph.types import Command
 
 from vte.db import repo
 from vte.db.pool import get_pool
 from vte.events import bus
 from vte.models import RunStatus
+from vte.workflow.build import AWAIT_VENDOR
 from vte.workflow.state import initial_state
 
 log = logging.getLogger(__name__)
 
-# Strong references to running tasks, keyed by run id (asyncio only keeps weak ones).
+# Strong references to running tasks, keyed by run id (asyncio only keeps weak ones). A resume
+# queued behind a finishing first pass replaces the entry; it holds the earlier task itself.
 _tasks: dict[str, asyncio.Task] = {}
+_locks: dict[str, asyncio.Lock] = {}
 _graph: CompiledStateGraph | None = None
 
-_FINISHED = {RunStatus.APPROVED, RunStatus.REJECTED, RunStatus.ERROR,
-             # TODO(Task 23): paused runs (PENDING_*) will not emit run_finished; they resume.
-             RunStatus.PENDING_VENDOR, RunStatus.PENDING_STAFF}
-# Statuses only the decision node sets; a later failure must not turn them into ERROR.
-_DECIDED = {s.value for s in (RunStatus.APPROVED, RunStatus.REJECTED,
-                              RunStatus.PENDING_VENDOR, RunStatus.PENDING_STAFF)}
+_FINISHED = {s.value for s in (RunStatus.APPROVED, RunStatus.REJECTED, RunStatus.ERROR)}
+# Terminal decisions: a failure after one committed must not turn it into ERROR. A pending
+# status is not protected: a run that failed before reaching its pause cannot be resumed.
+_DECIDED = {s.value for s in (RunStatus.APPROVED, RunStatus.REJECTED)}
 
 
 def configure(graph: CompiledStateGraph | None) -> None:
     """Set by the app lifespan once the checkpointer is ready."""
     global _graph
     _graph = graph
+    _locks.clear()  # locks belong to the event loop of the app that made them
 
 
 def is_ready() -> bool:
@@ -41,6 +56,19 @@ def is_active(run_id) -> bool:
     return task is not None and not task.done()
 
 
+def _config(key: str) -> dict:
+    return {"configurable": {"thread_id": key}}
+
+
+def _lock(key: str) -> asyncio.Lock:
+    return _locks.setdefault(key, asyncio.Lock())
+
+
+def _track(key: str, task: asyncio.Task) -> None:
+    _tasks[key] = task
+    task.add_done_callback(lambda t: _tasks.pop(key, None) if _tasks.get(key) is t else None)
+
+
 async def start_run(run_id, as_of: str | None = None) -> None:
     """Schedule the run's graph. `as_of` (ISO date) defaults to today."""
     if _graph is None:
@@ -49,10 +77,24 @@ async def start_run(run_id, as_of: str | None = None) -> None:
     if is_active(key):
         raise RuntimeError(f"run {key} is already running")
     # Registered before any await, so two concurrent calls cannot both schedule.
-    task = asyncio.create_task(_execute(key, as_of or date.today().isoformat()),
-                               name=f"run-{key}")
-    _tasks[key] = task
-    task.add_done_callback(lambda t: _tasks.pop(key, None) if _tasks.get(key) is t else None)
+    _track(key, asyncio.create_task(_execute(key, as_of or date.today().isoformat()),
+                                    name=f"run-{key}"))
+
+
+async def resume_vendor(run_id, reply: dict) -> None:
+    """Resume a run paused at await_vendor with the vendor's reply, in the background.
+
+    The caller has already claimed the run (status RUNNING) and stored the reply in the same
+    transaction. Emits vendor_replied now; the resume itself emits resumed."""
+    if _graph is None:
+        raise RuntimeError("workflow not configured (checkpointer unavailable)")
+    key = str(run_id)
+    await bus.emit(key, "vendor_replied", payload={
+        "reply_id": reply.get("reply_id"), "attempt": reply.get("attempt"),
+        "documents": len(reply.get("documents") or []),
+        "fields": sorted(reply.get("fields") or {}), "note": bool(reply.get("note"))})
+    prev = _tasks.get(key)
+    _track(key, asyncio.create_task(_resume(key, reply, prev), name=f"resume-{key}"))
 
 
 async def _status(run_id: UUID) -> str | None:
@@ -63,26 +105,59 @@ async def _status(run_id: UUID) -> str | None:
 
 async def _execute(key: str, as_of: str) -> None:
     run_id = UUID(key)
-    try:
-        async with get_pool().connection() as conn:
-            run = await repo.get_run(conn, run_id)
-            if run is None:
-                raise LookupError(f"run {key} not found")
-            await repo.set_status(conn, run_id, RunStatus.RUNNING)
-        await bus.emit(key, "run_started")
-        state = initial_state(key, run["dataset"], run["submission"], as_of)
-        await _graph.ainvoke(state, {"configurable": {"thread_id": key}})
-        status = await _status(run_id)
-        if status in {s.value for s in _FINISHED}:
-            await bus.emit(key, "run_finished", payload={"status": status})
-        else:
-            log.warning("run %s returned from the graph with status %s", key, status)
-    except asyncio.CancelledError:
-        # App shutdown: the run stays RUNNING; recovery marks it INTERRUPTED later.
-        raise
-    except Exception as exc:
-        log.exception("run %s failed", key)
-        await _record_failure(run_id, key, exc)
+    async with _lock(key):
+        try:
+            async with get_pool().connection() as conn:
+                run = await repo.get_run(conn, run_id)
+                if run is None:
+                    raise LookupError(f"run {key} not found")
+                await repo.set_status(conn, run_id, RunStatus.RUNNING)
+            await bus.emit(key, "run_started")
+            state = initial_state(key, run["dataset"], run["submission"], as_of)
+            await _graph.ainvoke(state, _config(key))
+            await _after_invoke(key, run_id)
+        except asyncio.CancelledError:
+            # App shutdown: the run stays RUNNING; recovery marks it INTERRUPTED later.
+            raise
+        except Exception as exc:
+            log.exception("run %s failed", key)
+            await _record_failure(run_id, key, exc)
+
+
+class NotWaiting(RuntimeError):
+    """The run's checkpoint is not paused at await_vendor."""
+
+
+async def _resume(key: str, reply: dict, prev: asyncio.Task | None) -> None:
+    run_id = UUID(key)
+    if prev is not None and not prev.done():
+        await asyncio.wait({prev})  # holds the lock anyway; this keeps the reference alive
+    async with _lock(key):
+        try:
+            snapshot = await _graph.aget_state(_config(key))
+            if AWAIT_VENDOR not in snapshot.next:
+                raise NotWaiting(f"run {key} is not waiting for the vendor "
+                                 f"(next: {list(snapshot.next)})")
+            await _graph.ainvoke(Command(resume=reply), _config(key))
+            await _after_invoke(key, run_id)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            log.exception("resuming run %s failed", key)
+            await _record_failure(run_id, key, exc)
+
+
+async def _after_invoke(key: str, run_id: UUID) -> None:
+    snapshot = await _graph.aget_state(_config(key))
+    status = await _status(run_id)
+    if snapshot.next:  # interrupted: the checkpoint waits for a resume
+        log.info("run %s paused (%s) before %s", key, status, list(snapshot.next))
+    elif status in _FINISHED:
+        await bus.emit(key, "run_finished", payload={"status": status})
+    elif status == RunStatus.PENDING_STAFF.value:
+        log.info("run %s awaits staff review", key)  # Task 24: await_staff interrupt
+    else:
+        log.warning("run %s returned from the graph with status %s", key, status)
 
 
 async def _record_failure(run_id: UUID, key: str, exc: Exception) -> None:
@@ -104,8 +179,10 @@ async def _record_failure(run_id: UUID, key: str, exc: Exception) -> None:
 
 async def wait_idle(run_id) -> None:
     """Test helper: wait until the run's task (if any) has finished."""
-    task = _tasks.get(str(run_id))
-    if task is not None:
+    while True:
+        task = _tasks.get(str(run_id))
+        if task is None or task.done():
+            return
         await asyncio.wait({task})
 
 

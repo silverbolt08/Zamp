@@ -226,3 +226,31 @@ def test_recorder_manifest_is_written_atomically(tmp_path, monkeypatch):
         rec.write_manifest({"c": {}}, target)
     assert list(json.loads(target.read_text("utf-8"))) == ["a", "b"]  # old file intact
     assert [p.name for p in tmp_path.iterdir()] == ["recordings.json"]
+
+
+async def test_fill_mode_replays_hits_and_records_misses(tmp_path, sleeps):
+    class MsgInner(Inner):
+        async def write_message(self, prompt):
+            self.calls += 1
+            from vte.llm.schemas import WrittenMessage
+            return WrittenMessage(subject="s", body=f"body for {prompt}")
+
+    inner = MsgInner()
+    fill = CachedProvider(inner, mode="fill", cache_dir=tmp_path, replay_delay_ms=10)
+    first = await fill.write_message("p1")  # miss: live call, written
+    assert inner.calls == 1 and sleeps == []
+    again = await fill.write_message("p1")  # hit: replayed, no call
+    assert again == first and inner.calls == 1 and sleeps == [0.01]
+    await fill.extract(_doc("zzz"))
+    assert inner.calls == 2 and not fill.was_replayed("zzz")
+    await fill.extract(_doc("zzz"))
+    assert inner.calls == 2 and fill.was_replayed("zzz")
+    # an "on" provider over the same directory now hits both
+    on = CachedProvider(MsgInner(), mode="on", cache_dir=tmp_path)
+    assert await on.write_message("p1") == first
+
+
+def test_fill_is_a_valid_demo_cache_setting(monkeypatch):
+    from vte.config import Settings
+    monkeypatch.setenv("DEMO_CACHE", "fill")
+    assert Settings().demo_cache == "fill"

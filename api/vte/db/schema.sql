@@ -73,6 +73,11 @@ CREATE TABLE IF NOT EXISTS messages (
     created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS messages_run_id_idx ON messages (run_id);
+-- Task 23: who wrote a vendor message (staff messages: NULL), and the portal link a vendor
+-- message carried when it issued a token.
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS source text
+    CHECK (source IN ('llm', 'template'));
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS portal_url text;
 
 CREATE TABLE IF NOT EXISTS portal_tokens (
     token_hash text PRIMARY KEY,

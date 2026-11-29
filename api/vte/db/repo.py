@@ -12,6 +12,7 @@ from vte.models import (
     Decision,
     DocumentMeta,
     DocumentRow,
+    MessageOut,
     RunDetail,
     RunSummary,
 )
@@ -156,6 +157,8 @@ async def get_run_detail(conn: AsyncConnection, run_id: UUID) -> RunDetail:
         checks=await current_checks(conn, run_id),
         decision=Decision.model_validate(rule_decision) if rule_decision else None,
         documents=docs,
+        portal_url=await open_portal_url(conn, run_id),
+        messages=await get_messages(conn, run_id),
     )
 
 
@@ -212,3 +215,108 @@ async def get_extractions(conn: AsyncConnection, run_id: UUID) -> list[tuple[UUI
             (run_id,),
         )
         return [(r[0], r[1], r[2]) for r in await cur.fetchall()]
+
+
+async def all_checks(conn: AsyncConnection, run_id: UUID) -> list[CheckResult]:
+    """Every check result the run ever saved (all attempts, superseded ones too), oldest
+    first."""
+    async with conn.cursor() as cur:
+        await cur.execute(
+            "SELECT result FROM check_results WHERE run_id = %s ORDER BY id", (run_id,))
+        return [CheckResult.model_validate(r[0]) for r in await cur.fetchall()]
+
+
+async def update_submission(conn: AsyncConnection, run_id: UUID, submission: dict) -> None:
+    await conn.execute(
+        "UPDATE runs SET submission = %s, updated_at = now() WHERE id = %s",
+        (Jsonb(submission), run_id),
+    )
+
+
+async def add_message(
+    conn: AsyncConnection,
+    run_id: UUID,
+    audience: str,
+    subject: str,
+    body: str,
+    recipient: str,
+    delivery: str,
+    provider_id: str | None = None,
+    source: str | None = None,
+    portal_url: str | None = None,
+) -> UUID:
+    msg_id = uuid4()
+    # clock_timestamp(): messages written in one transaction still keep their order.
+    await conn.execute(
+        "INSERT INTO messages (id, run_id, audience, subject, body, recipient, delivery, "
+        "provider_id, source, portal_url, created_at) "
+        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, clock_timestamp())",
+        (msg_id, run_id, audience, subject, body, recipient, delivery, provider_id, source,
+         portal_url),
+    )  # fmt: skip
+    return msg_id
+
+
+async def get_messages(conn: AsyncConnection, run_id: UUID) -> list[MessageOut]:
+    async with conn.cursor(row_factory=class_row(MessageOut)) as cur:
+        await cur.execute(
+            "SELECT id, audience, subject, body, recipient, delivery, provider_id, source, "
+            "portal_url, created_at FROM messages WHERE run_id = %s ORDER BY created_at, id",
+            (run_id,),
+        )
+        return await cur.fetchall()
+
+
+async def open_portal_url(conn: AsyncConnection, run_id: UUID) -> str | None:
+    """The portal link of the latest vendor message that issued a token, while that token is
+    still open (not closed, not expired). Earlier tokens are closed when a new one is issued,
+    so only the latest can be open."""
+    async with conn.cursor() as cur:
+        await cur.execute(
+            "SELECT portal_url FROM messages WHERE run_id = %s AND audience = 'vendor' "
+            "AND portal_url IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1",
+            (run_id,),
+        )
+        row = await cur.fetchone()
+        if row is None or "/portal/" not in row[0]:
+            return None
+        token = row[0].rsplit("/portal/", 1)[1]
+        await cur.execute(
+            "SELECT 1 FROM portal_tokens WHERE token_hash = %s AND run_id = %s "
+            "AND closed_at IS NULL AND expires_at > now()",
+            (hashlib.sha256(token.encode()).hexdigest(), run_id),
+        )
+        return row[0] if await cur.fetchone() else None
+
+
+async def claim_for_reply(conn: AsyncConnection, run_id: UUID) -> bool:
+    """Move a run waiting for the vendor to RUNNING; False if it was not waiting (someone else
+    claimed it, or it moved on). One conditional statement: two replies cannot both win."""
+    async with conn.cursor() as cur:
+        await cur.execute(
+            "UPDATE runs SET status = 'RUNNING', pending_since = NULL, updated_at = now() "
+            "WHERE id = %s AND status = 'PENDING_VENDOR' RETURNING id",
+            (run_id,),
+        )
+        return await cur.fetchone() is not None
+
+
+async def next_reply_attempt(conn: AsyncConnection, run_id: UUID) -> int:
+    """Attempt number for a new vendor reply: the submission is attempt 1, reply n is n + 1.
+    Call inside the claiming transaction (the claim holds the run's row lock)."""
+    async with conn.cursor() as cur:
+        await cur.execute("SELECT count(*) FROM vendor_replies WHERE run_id = %s", (run_id,))
+        return (await cur.fetchone())[0] + 2
+
+
+async def add_vendor_reply(
+    conn: AsyncConnection, run_id: UUID, fields: dict, note: str | None,
+    document_ids: list[UUID],
+) -> UUID:
+    reply_id = uuid4()
+    await conn.execute(
+        "INSERT INTO vendor_replies (id, run_id, fields, note, document_ids) "
+        "VALUES (%s, %s, %s, %s, %s)",
+        (reply_id, run_id, Jsonb(fields), note, document_ids),
+    )
+    return reply_id

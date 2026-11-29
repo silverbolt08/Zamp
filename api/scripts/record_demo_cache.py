@@ -14,6 +14,20 @@ disagrees with the truth index.
 
 --check needs no network or key: it lists the demo documents missing from the cache (exit 1 if
 any are missing).
+
+Vendor messages are not recorded by this script: their prompt is built by the workflow's
+communication stage from the run's checks, so they are recorded by running the demo itself
+with the cache in `fill` mode (replay what is recorded, call Gemini and write what is not):
+
+  1. Set DEMO_CACHE=fill (and a GEMINI_API_KEY with quota) for the api, then restart it.
+  2. From the demo panel, run E2B and E3 (the scenarios that wait for the vendor; the other
+     decisions use the fixed template and make no model call). Each writes one
+     `write_message` file to vte/data/llm_cache/ (the prompt carries the [PORTAL_LINK]
+     placeholder, never the real link, so the key is the same on every run).
+  3. Check each run's vendor message has source "llm". A "template" source means the model
+     failed or its rewrite was refused by the leak/completeness checks; a refused rewrite is
+     still written, so delete that new file (`git status` lists it) and try again. Then set
+     DEMO_CACHE=on again and commit the new files.
 """
 from __future__ import annotations
 
@@ -248,15 +262,6 @@ async def record_extractions(docs: list[DemoDoc], force: bool) -> list[Row]:
     return rows
 
 
-# -- MESSAGES ---------------------------------------------------------------------------------
-# TODO(Task 22): once vendor messages are written by the LLM (LLMProvider.write_message), record
-# them here too: for each demo scenario that reaches PENDING_VENDOR, build the prompt exactly as
-# the communication node does and call `recorder.write_message(prompt)` on a
-# CachedProvider(mode="record") (it keys by the prompt). Report them like documents.
-async def record_messages(scenarios: tuple[str, ...], force: bool) -> list[Row]:
-    return []
-
-
 async def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--scenario", action="append", choices=DEMO_SCENARIOS,
@@ -289,7 +294,6 @@ async def main(argv: list[str] | None = None) -> int:
     print(f"main model {settings.gemini_model}, backup {settings.gemini_fallback_model or '-'}")
     t0 = time.monotonic()
     rows = await record_extractions(docs, args.force or bool(args.only))
-    rows += await record_messages(scenarios, args.force)
     failed = [r for r in rows if r.status == "failed"]
     disagree = [r for r in rows if r.comparison and r.comparison.disagreements]
     print(f"\n{len(rows)} documents in {time.monotonic() - t0:.0f} s: "

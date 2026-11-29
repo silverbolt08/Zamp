@@ -192,6 +192,7 @@ def _usable(msg: WrittenMessage, items: int, refs: set[str],
 async def compose_vendor_message(
     provider: LLMProvider, decision: str, checks: Checks, portal_url: str | None,
     company_name: str | None = None, *, timeout_s: float | None = None,
+    history: Checks | None = None,
 ) -> tuple[WrittenMessage, Source]:
     """The vendor message and where it came from. Never raises and never takes longer than
     `message_llm_timeout_s` (default 20 s): any trouble means the template.
@@ -202,6 +203,11 @@ async def compose_vendor_message(
     the company's own name and a draft holding the vendor_text items and the placeholder
     `[PORTAL_LINK]`: never the real URL (a bearer token), checks, evidence, codes or refs.
     The real URL replaces the placeholder only after the checks on the model's text.
+
+    `checks` are the run's CURRENT checks: the numbered requests come from them only, so a
+    request resolved in an earlier attempt is never listed again. `history` (default: `checks`)
+    is every check result the run ever had, superseded ones included; the leak guard takes its
+    reference values from it.
     """
     template = template_message(decision, checks, portal_url, company_name)
     if decision != "PENDING_VENDOR" or not portal_url:
@@ -217,7 +223,8 @@ async def compose_vendor_message(
     except Exception as e:  # noqa: BLE001 -- LLMUnavailable or anything else: the run goes on
         log.warning("vendor message: model failed (%s); using template", type(e).__name__)
         return template, "template"
-    why = _usable(msg, len(_items(checks)), reference_values(checks), company_name)
+    refs = reference_values(history if history is not None else checks)
+    why = _usable(msg, len(_items(checks)), refs, company_name)
     if why:
         log.warning("vendor message: rewrite rejected (%s); using template", why)
         return template, "template"

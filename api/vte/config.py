@@ -26,7 +26,9 @@ class Settings(BaseSettings):
     gemini_fallback_model: str | None = "gemini-3.5-flash-lite"
     # Each model's limit per call when a backup model is set; then the backup is asked.
     gemini_model_timeout_s: int = 25
-    demo_cache: Literal["off", "on", "record"] = "on"
+    # on: replay recordings; record: always call live and write; fill: replay hits, call live
+    # and write on a miss (used to record vendor messages from the demo panel); off: never.
+    demo_cache: Literal["off", "on", "record", "fill"] = "on"
     # A replayed (recorded) reading waits this long so demo progress visibly ticks.
     demo_cache_replay_delay_ms: int = 1500
     email_provider: Literal["resend", "console"] = "console"

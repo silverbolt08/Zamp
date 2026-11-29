@@ -158,6 +158,20 @@ class RunSummary(BaseModel):
     decided_at: datetime | None = None
 
 
+class MessageOut(BaseModel):
+    """A stored message (staff API only; the portal never returns messages)."""
+    id: UUID
+    audience: Literal["vendor", "staff"]
+    subject: str
+    body: str
+    recipient: str
+    delivery: str
+    provider_id: str | None = None
+    source: str | None = None  # "llm" | "template"; None for staff messages
+    portal_url: str | None = None
+    created_at: datetime
+
+
 class RunDetail(BaseModel):
     id: UUID
     dataset: str
@@ -173,3 +187,6 @@ class RunDetail(BaseModel):
     updated_at: datetime
     pending_since: datetime | None = None
     decided_at: datetime | None = None
+    # Staff only: the vendor's portal link while its token is open (not closed, not expired).
+    portal_url: str | None = None
+    messages: list[MessageOut] = []

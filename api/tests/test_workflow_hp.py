@@ -106,7 +106,8 @@ async def test_hp_ends_approved_with_all_checks(api, pg):
         if stage == "decision":
             expected.append(("decision", "decision"))
         expected.append(("stage_finished", stage))
-    expected.append(("run_finished", None))
+    expected += [("stage_started", "communication"), ("message_sent", "communication"),
+                 ("stage_finished", "communication"), ("run_finished", None)]
     assert skeleton == expected
 
     check_events = [p for t, _, p in events if t == "check_result"]

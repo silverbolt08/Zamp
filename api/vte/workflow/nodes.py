@@ -7,6 +7,9 @@ from collections.abc import Awaitable, Callable, Iterable
 from datetime import date
 from uuid import UUID
 
+from langgraph.types import interrupt
+
+from vte import email, portal
 from vte.checks.catalog import make_result
 from vte.checks.consistency import consistency_checks
 from vte.checks.format_checks import format_checks
@@ -23,7 +26,8 @@ from vte.graphdb.writer import set_vendor_status
 from vte.identity import vendor_key
 from vte.llm import get_provider
 from vte.llm.schemas import Extraction
-from vte.models import CheckResult, Outcome, Stage
+from vte.messages import compose_vendor_message, staff_summary
+from vte.models import CheckResult, Evidence, IssueCode, Outcome, Stage
 from vte.workflow.state import RunState
 
 log = logging.getLogger(__name__)
@@ -95,14 +99,41 @@ async def _staged(
                    {"status": status, "duration_ms": _ms_since(t0), "summary": summary})
 
 
+_NO_LONGER = "No longer applies after the latest re-check"
+
+
+def _no_longer(check: CheckResult) -> CheckResult:
+    return make_result(check.check_id, check.stage, None, _NO_LONGER,
+                       "Checks are recomputed when a document or field they depend on changes.",
+                       [], check.depends_on)
+
+
 async def _run_stage(
-    state: RunState, stage: Stage, compute: Callable[[], Awaitable[list[CheckResult]]]
+    state: RunState, stage: Stage, compute: Callable[[], Awaitable[list[CheckResult]]],
+    changed: Callable[[], list[str] | None] | None = None,
 ) -> None:
+    """Compute the stage's checks and save the ones that must be (re)saved: all of them on the
+    first pass; on a re-check (`changed` not None) only those whose inputs changed, those never
+    saved before, and an ok "no longer applies" for a check the stage no longer produces
+    although its inputs changed (e.g. the unreadable-file request of a replaced document).
+    `changed` defaults to the state's; intake extends it with the new documents' types."""
+    run_id = UUID(state["run_id"])
+
     async def body() -> tuple[str, str]:
         results = await compute()
-        changed = state.get("changed")
-        await _save_and_emit(state, stage,
-                             [r for r in results if should_run(r.depends_on, changed)])
+        ch = changed() if changed is not None else state.get("changed")
+        if ch is None:
+            todo = results
+        else:
+            async with get_pool().connection() as conn:
+                prior = {k: c for k, c in (await repo.current_checks(conn, run_id)).items()
+                         if c.stage is stage}
+            fresh = {r.check_id for r in results}
+            todo = [r for r in results if r.check_id not in prior or should_run(r.depends_on, ch)]
+            todo += [_no_longer(c) for k, c in sorted(prior.items())
+                     if k not in fresh and c.summary != _NO_LONGER
+                     and should_run(c.depends_on, ch)]
+        await _save_and_emit(state, stage, todo)
         # Unchanged checks keep their latest result, which equals a fresh computation.
         return stage_outcome(results)
 
@@ -110,14 +141,16 @@ async def _run_stage(
 
 
 async def _save_and_emit(state: RunState, stage: Stage, results: list[CheckResult]) -> None:
-    """Save the results at the current attempt (one transaction), then emit each one."""
+    """Save the results at the current attempt (one transaction), then emit each one. On a
+    re-check (attempt > 1) the event payload also says `rechecked: true`."""
     run_id = state["run_id"]
     fresh = [r.model_copy(update={"attempt": state["attempt"]}) for r in results]
     async with get_pool().connection() as conn, conn.transaction():
         for r in fresh:
             await repo.save_check(conn, UUID(run_id), r)
+    extra = {"rechecked": True} if state["attempt"] > 1 else {}
     for r in fresh:  # the stream is staff-facing: full payload, reference values included
-        await bus.emit(run_id, "check_result", stage, r.model_dump(mode="json"))
+        await bus.emit(run_id, "check_result", stage, {**r.model_dump(mode="json"), **extra})
 
 
 async def _load_extractions(run_id: UUID) -> tuple[dict[str, Extraction], dict[str, int]]:
@@ -145,8 +178,17 @@ def _read_source(provider: object, sha256: str) -> dict:
             "model": answered_by(sha256) if answered_by else None}
 
 
+def _without(exts: dict[str, Extraction], state: RunState) -> dict[str, Extraction]:
+    """Extractions minus the unreadable documents a later upload replaced."""
+    replaced = set(state.get("replaced_docs") or [])
+    return {k: v for k, v in exts.items() if k not in replaced}
+
+
 async def intake_node(state: RunState) -> dict:
+    """Reads this attempt's new documents, then runs the intake checks. On a re-check, what each
+    new document turned out to be (doc:<TYPE>) joins `changed` for every later stage."""
     run_id, attempt = UUID(state["run_id"]), state["attempt"]
+    added: set[str] = set()
 
     async def on_wait(seconds: float, reason: str) -> None:
         await bus.emit(state["run_id"], "rate_limited", Stage.intake,
@@ -176,16 +218,24 @@ async def intake_node(state: RunState) -> dict:
                 "duration_ms": _ms_since(t0), "note": _read_note(ext),
                 **_read_source(provider, doc.sha256)})
         exts, _ = await _load_extractions(run_id)
-        return intake_checks(state["submission"], exts)
+        added.update(f"doc:{exts[str(d.id)].doc_type.value}" for d in docs
+                     if d.attempt == attempt and str(d.id) in exts)
+        return intake_checks(state["submission"], _without(exts, state))
 
-    await _run_stage(state, Stage.intake, compute)
-    return {}
+    def changed() -> list[str] | None:
+        ch = state.get("changed")
+        return None if ch is None else sorted(set(ch) | added)
+
+    await _run_stage(state, Stage.intake, compute, changed)
+    ch = changed()
+    return {} if ch is None else {"changed": ch}
 
 
 async def extraction_node(state: RunState) -> dict:
     async def compute() -> list[CheckResult]:
         exts, attempts = await _load_extractions(UUID(state["run_id"]))
-        return extraction_checks(exts, attempts, state["submission"].get("country"))
+        return extraction_checks(_without(exts, state), attempts,
+                                 state["submission"].get("country"))
 
     await _run_stage(state, Stage.extraction, compute)
     return {}
@@ -294,3 +344,113 @@ async def decision_node(state: RunState) -> dict:
 
     await _staged(state, Stage.decision, body)
     return out
+
+
+# --- communication, pause and resume ---------------------------------------------------
+
+_PENDING = {"PENDING_VENDOR": "vendor", "PENDING_STAFF": "staff"}
+_DELIVERY_SUMMARY = {
+    "sent": ("pass", "Message e-mailed to the vendor"),
+    "console": ("pass", "Message to the vendor logged (e-mail not configured)"),
+    "failed": ("warn", "E-mail to the vendor failed; the message is stored"),
+}
+
+
+def _company(sub: dict) -> str | None:
+    return sub.get("company_name") or sub.get("legal_name")
+
+
+async def communication_node(state: RunState) -> dict:
+    """Tell the vendor the decision (with a fresh portal link when we wait for them) and store
+    a staff summary next to it (staff only, never e-mailed). Emits message_sent, and paused
+    when the run now waits. Run status is set by the decision node, not here (R3)."""
+    run_id, status = UUID(state["run_id"]), state["decision"]["status"]
+    sub = state["submission"]
+
+    async def body() -> tuple[str, str]:
+        async with get_pool().connection() as conn:
+            checks = await repo.current_checks(conn, run_id)
+            history = await repo.all_checks(conn, run_id)  # superseded results too
+        url = None
+        if status == "PENDING_VENDOR":
+            async with get_pool().connection() as conn, conn.transaction():
+                url = portal.portal_url(await portal.issue_token(conn, run_id))
+        provider = get_provider()  # fresh per stage (the cache's per-stage state, M11)
+        msg, source = await compose_vendor_message(provider, status, checks, url,
+                                                   company_name=_company(sub), history=history)
+        raw_to = sub.get("email")
+        to = raw_to.strip() if isinstance(raw_to, str) else ""
+        sent = await email.send(to or None, msg.subject, msg.body,
+                                idempotency_key=f"{state['run_id']}:{state['attempt']}:vendor")
+        async with get_pool().connection() as conn, conn.transaction():
+            vendor_id = await repo.add_message(
+                conn, run_id, "vendor", msg.subject, msg.body, to, sent.delivery,
+                sent.provider_id, source=source, portal_url=url)
+            await repo.add_message(conn, run_id, "staff", f"Staff summary: {status}",
+                                   staff_summary(status, checks), "staff", "console")
+        await bus.emit(state["run_id"], "message_sent", Stage.communication, {
+            "message_id": str(vendor_id), "audience": "vendor", "subject": msg.subject,
+            "delivery": sent.delivery, "source": source})
+        return _DELIVERY_SUMMARY[sent.delivery]
+
+    await _staged(state, Stage.communication, body)
+    if status in _PENDING:
+        await bus.emit(state["run_id"], "paused", payload={"waiting_for": _PENDING[status]})
+    return {}
+
+
+async def await_vendor_node(state: RunState) -> dict:
+    """Only the interrupt: LangGraph re-runs this node from its start on resume."""
+    reply = interrupt({"waiting_for": "vendor"})
+    return {"vendor_reply": reply}
+
+
+_NOTE_RULE = ("A vendor's free-text note can't be judged by rules: staff read it before the "
+              "run can be approved.")
+
+
+async def apply_vendor_reply_node(state: RunState) -> dict:
+    """Merge the vendor's reply into the run, work out what changed, then loop to intake.
+
+    changed: field:<name> for each field whose value differs; doc:<TYPE> for each file sent
+    against a document request of that type (intake adds what each new file turned out to
+    be); doc:UNKNOWN when new files replace unreadable ones; graph when an identifier field
+    changed. Any new upload answers the open "we could not read your file" requests: those
+    files are no longer checked (an unreadable file never satisfied a required document, so
+    the required-document checks still ask for whatever is missing). A note adds a VENDOR_NOTE
+    staff-review check, intake.vendor_note.<attempt>.
+    """
+    reply = state.get("vendor_reply") or {}
+    run_id = UUID(state["run_id"])
+    attempt = int(reply.get("attempt") or state["attempt"] + 1)
+    sub = dict(state["submission"])
+    changed: set[str] = set()
+    for name, value in (reply.get("fields") or {}).items():
+        if sub.get(name) != value:
+            changed.add(f"field:{name}")
+            sub[name] = value
+    docs = reply.get("documents") or []
+    changed.update(f"doc:{d['doc_type']}" for d in docs if d.get("doc_type"))
+    replaced = list(state.get("replaced_docs") or [])
+    if docs:
+        async with get_pool().connection() as conn:
+            current = await repo.current_checks(conn, run_id)
+        for c in current.values():
+            if c.issue_code is IssueCode.DOC_UNREADABLE and c.outcome is Outcome.vendor_action:
+                doc_id = next((e.document_id for e in c.evidence if e.document_id), None)
+                if doc_id and doc_id not in replaced:
+                    replaced.append(doc_id)
+                    changed.add("doc:UNKNOWN")
+    async with get_pool().connection() as conn, conn.transaction():
+        await repo.update_submission(conn, run_id, sub)
+    ch = graph_changed(sorted(changed))
+    await bus.emit(state["run_id"], "resumed", payload={"attempt": attempt, "changed": ch})
+    note = (reply.get("note") or "").strip()
+    if note:
+        excerpt = note if len(note) <= 120 else note[:117] + "..."
+        await _save_and_emit({**state, "attempt": attempt}, Stage.intake, [make_result(
+            f"intake.vendor_note.{attempt}", Stage.intake, IssueCode.VENDOR_NOTE,
+            f'Vendor note: "{excerpt}"', _NOTE_RULE,
+            [Evidence(field="note", extracted_value=note)], ["note"])])
+    return {"submission": sub, "attempt": attempt, "changed": ch, "vendor_reply": None,
+            "replaced_docs": replaced}

@@ -329,3 +329,21 @@ def test_staff_summary_names_each_non_ok_check_with_reference_values():
 
 def test_staff_summary_all_ok():
     assert "no issues" in staff_summary("APPROVED", [_e2b()[1]]).lower()
+
+
+# --- history (Task 23) ------------------------------------------------------
+
+async def test_history_feeds_leak_refs_but_not_request_items():
+    """A reference value from a superseded attempt still blocks the rewrite, and requests
+    already resolved in an earlier attempt are never listed again."""
+    current = _e3()[:1]  # only the address-proof request is open now
+    old = _e2b()  # an earlier attempt: resolved holder request + its reference value
+    w = Writer(WrittenMessage(subject="Hello", body=_good_body(1) + " Zeta Traders"))
+    msg, src = await compose_vendor_message(w, "PENDING_VENDOR", current, URL)
+    assert src == "llm"  # without history the old ref is unknown
+    w = Writer(WrittenMessage(subject="Hello", body=_good_body(1) + " Zeta Traders"))
+    msg, src = await compose_vendor_message(w, "PENDING_VENDOR", current, URL,
+                                            history=current + old)
+    assert src == "template"
+    assert "address proof" in msg.body and "bank account" not in msg.body
+    assert msg.body.count("1. ") == 1 and "2. " not in msg.body
