@@ -41,6 +41,9 @@ _tasks: dict[str, asyncio.Task] = {}
 _locks: dict[str, asyncio.Lock] = {}
 _graph: CompiledStateGraph | None = None
 
+# Checkpoints are written before the next step starts (M14): after a crash a resume never
+# re-runs a step whose effects were already committed.
+DURABILITY = "sync"
 _FINISHED = {s.value for s in (RunStatus.APPROVED, RunStatus.REJECTED, RunStatus.ERROR)}
 # R38: terminal decisions survive a later failure; a PENDING status does not (a run that
 # failed before reaching its pause cannot be resumed, so it ends ERROR).
@@ -150,12 +153,68 @@ async def _execute(key: str, as_of: str, pinned: bool = False) -> None:
                 await repo.set_status(conn, run_id, RunStatus.RUNNING)
             await bus.emit(key, "run_started")
             state = initial_state(key, run["dataset"], run["submission"], as_of, pinned)
-            await _graph.ainvoke(state, _config(key))
+            await _graph.ainvoke(state, _config(key), durability=DURABILITY)
         except asyncio.CancelledError:
             # App shutdown: the run stays RUNNING; recovery marks it INTERRUPTED later.
             raise
         except Exception as exc:
             log.exception("run %s failed", key)
+            await _record_failure(run_id, key, exc)
+            return
+        await _after_invoke(key, run_id)
+
+
+async def recover_interrupted() -> list[str]:
+    """Startup: a run this process cannot be running (RUNNING / QUEUED left by a stopped
+    process) becomes INTERRUPTED, with an error event and run_finished so open pages settle.
+    Staff can re-run it."""
+    async with get_pool().connection() as conn:
+        ids = [str(i) for i in await repo.interrupt_running(conn)]
+    for key in ids:
+        try:
+            await bus.emit(key, "error", payload={"message": "Server restarted during this run"})
+            await bus.emit(key, "run_finished", payload={"status": RunStatus.INTERRUPTED.value})
+        except Exception:
+            log.exception("could not report the interruption of run %s", key)
+    if ids:
+        log.warning("marked %d run(s) INTERRUPTED after a restart", len(ids))
+    return ids
+
+
+async def rerun(run_id) -> None:
+    """Run an INTERRUPTED / ERROR run again from the start, in the background. The caller has
+    already claimed it (status RUNNING). The old checkpoint thread is replaced by a fresh one;
+    documents and earlier extractions stay, so only unread documents are read again; every check
+    is recomputed and saved again at the run's latest attempt."""
+    if _graph is None:
+        raise RuntimeError("workflow not configured (checkpointer unavailable)")
+    key = str(run_id)
+    if is_active(key):
+        raise RuntimeError(f"run {key} is already running")
+    _track(key, asyncio.create_task(_rerun(key), name=f"rerun-{key}"))
+
+
+async def _rerun(key: str) -> None:
+    run_id = UUID(key)
+    async with _lock(key):
+        try:
+            old = (await _graph.aget_state(_config(key))).values or {}
+            await _graph.checkpointer.adelete_thread(key)
+            async with get_pool().connection() as conn:
+                run = await repo.get_run(conn, run_id)
+                attempt = await repo.max_document_attempt(conn, run_id)
+            pinned = bool(old.get("as_of_pinned"))
+            as_of = old.get("as_of") if pinned else wf_state.today().isoformat()
+            state = initial_state(key, run["dataset"], run["submission"],
+                                  as_of or wf_state.today().isoformat(), pinned)
+            state.update(attempt=attempt, generation=(old.get("generation") or 0) + 1,
+                         former_keys=old.get("former_keys") or [])
+            await bus.emit(key, "run_started", payload={"rerun": True})
+            await _graph.ainvoke(state, _config(key), durability=DURABILITY)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            log.exception("re-run of %s failed", key)
             await _record_failure(run_id, key, exc)
             return
         await _after_invoke(key, run_id)
@@ -196,14 +255,14 @@ async def _resume(key: str, value: dict, prev: asyncio.Task | None, node: str,
         try:
             snapshot = await _graph.aget_state(_config(key))
             if node in snapshot.next:
-                await _graph.ainvoke(Command(resume=value), _config(key))
+                await _graph.ainvoke(Command(resume=value), _config(key), durability=DURABILITY)
             elif node == AWAIT_STAFF and _ended_awaiting_staff(snapshot):
                 # Reached PENDING_STAFF before the await_staff node existed: its thread ended
                 # there. Record the decision as await_staff's output, then run finalize.
                 log.info("run %s: staff decision on a pre-await_staff checkpoint", key)
                 await _graph.aupdate_state(_config(key), {"staff_decision": value},
                                            as_node=AWAIT_STAFF)
-                await _graph.ainvoke(None, _config(key))
+                await _graph.ainvoke(None, _config(key), durability=DURABILITY)
             else:
                 raise NotWaiting(f"run {key} is not waiting at {node} "
                                  f"(next: {list(snapshot.next)})")

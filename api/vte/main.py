@@ -62,6 +62,8 @@ async def lifespan(app: FastAPI):
         await saver.setup()
         app.state.pool, app.state.checkpointer_pool, app.state.checkpointer = pool, cp_pool, saver
         runner.configure(build_graph(saver))
+        if getattr(app.state, "recover", True):
+            await runner.recover_interrupted()
     except Exception:
         log.exception("Postgres unavailable at startup; continuing (health will report down)")
         await _safely("close pool", pool.close())
@@ -93,8 +95,11 @@ async def lifespan(app: FastAPI):
         await _safely("close driver", close_driver())
 
 
-def create_app() -> FastAPI:
+def create_app(recover: bool = True) -> FastAPI:
+    """`recover=False` for a second process sharing the database (the evaluation CLI): only the
+    api server may mark runs it finds RUNNING as interrupted."""
     app = FastAPI(title="Vendor Trust Engine", lifespan=lifespan)
+    app.state.recover = recover
     app.include_router(health.router, prefix="/api")
     app.include_router(runs.router, prefix="/api")
     app.include_router(demo.router, prefix="/api")

@@ -102,7 +102,20 @@ function RunView({ runId }: { runId: string }) {
     return ''
   }, [events])
 
-  const errorEvent = events.findLast((e) => e.type === 'error')
+  // The error of the current pass (a re-run starts a new pass).
+  const lastStart = events.findLastIndex((e) => e.type === 'run_started')
+  const errorEvent = events.slice(Math.max(0, lastStart)).findLast((e) => e.type === 'error')
+  const canRerun = (detail?.status === 'ERROR' || detail?.status === 'INTERRUPTED') && finished
+  const [rerunState, setRerunState] = useState<'idle' | 'starting' | 'failed'>('idle')
+  async function rerun() {
+    setRerunState('starting')
+    try {
+      await api.postJson(`/api/runs/${encodeURIComponent(runId)}/rerun`, {})
+      window.location.reload() // reconnect the event stream for the new pass
+    } catch {
+      setRerunState('failed')
+    }
+  }
 
   if (loadError && !detail) {
     return (
@@ -154,13 +167,32 @@ function RunView({ runId }: { runId: string }) {
       </p>
 
       <div className="mt-8">
-        {decision ? (
-          <DecisionBanner decision={decision} checks={checks} onOpenCheck={onOpenCheck} staff={staffDecision} />
-        ) : errorEvent ? (
+        {canRerun || (!decision && errorEvent) ? (
           <section className="border-l-8 border-fail bg-fail-soft px-5 py-4">
-            <h2 className="text-xl font-bold text-fail">Stopped by an error</h2>
-            <p className="mt-1">{String(errorEvent.payload.message ?? 'The run could not finish.')}</p>
+            <h2 className="text-xl font-bold text-fail">
+              {detail?.status === 'INTERRUPTED' ? 'Interrupted' : 'Stopped by an error'}
+            </h2>
+            <p className="mt-1">{String(errorEvent?.payload.message ?? 'The run could not finish.')}</p>
+            {canRerun && (
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={rerun}
+                  disabled={rerunState === 'starting'}
+                  className="bg-ink px-4 py-2 font-semibold text-page hover:opacity-90 disabled:opacity-60"
+                >
+                  {rerunState === 'starting' ? 'Starting…' : 'Re-run this check'}
+                </button>
+                <span role="status" className="text-sm">
+                  {rerunState === 'failed'
+                    ? 'Could not re-run. Reload the page and try again.'
+                    : 'Runs every check again with the documents already received.'}
+                </span>
+              </div>
+            )}
           </section>
+        ) : decision ? (
+          <DecisionBanner decision={decision} checks={checks} onOpenCheck={onOpenCheck} staff={staffDecision} />
         ) : (
           <section className="border border-dashed border-line-strong px-5 py-4">
             <h2 className="font-bold">{finished ? 'No decision was made' : 'Checking in progress'}</h2>

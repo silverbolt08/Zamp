@@ -109,6 +109,7 @@ export function deriveStages(events: RunEvent[], finished: boolean): Record<Stag
   let stopped = false
   let paused = false // waiting for the vendor or staff: stages that did not run are settled
   for (const ev of events) {
+    if (ev.type === 'run_started') stopped = false // a re-run starts over
     if (ev.type === 'paused') paused = true
     else if (ev.type === 'vendor_replied' || ev.type === 'resumed' || ev.type === 'staff_decided') paused = false
     const v = ev.stage ? views[ev.stage] : undefined
@@ -249,10 +250,8 @@ export function useRunEvents(runId: string) {
       if (seen.current.has(ev.id)) return
       seen.current.add(ev.id)
       setEvents((prev) => [...prev, ev])
-      if (ev.type === 'run_finished') {
-        es.close()
-        setConnection('closed')
-      }
+      // No close on run_finished: a re-run run has several in its history. The server ends the
+      // stream of a finished run, and the error handler below then stops reconnecting.
     }
     for (const t of EVENT_TYPES) es.addEventListener(t, onEvent)
 
@@ -290,11 +289,19 @@ export function useRunEvents(runId: string) {
     }
   }, [runId])
 
-  const finished = endedWithoutFinish || events.some((e) => e.type === 'run_finished')
+  // Finished = the last lifecycle event is run_finished (a re-run starts a new pass).
+  const finished = useMemo(() => {
+    for (let i = events.length - 1; i >= 0; i--) {
+      if (events[i].type === 'run_finished') return true
+      if (events[i].type === 'run_started') return false
+    }
+    return endedWithoutFinish
+  }, [events, endedWithoutFinish])
   const stages = useMemo(() => deriveStages(events, finished), [events, finished])
   const decision = useMemo(() => {
     for (let i = events.length - 1; i >= 0; i--) {
       if (events[i].type === 'decision') return events[i].payload as unknown as Decision
+      if (events[i].type === 'run_started') break // the current pass has not decided yet
     }
     return null
   }, [events])

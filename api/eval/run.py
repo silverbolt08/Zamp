@@ -80,7 +80,7 @@ async def main(llm: str, only: list[str] | None) -> int:
 
     truth = json.loads((SYNTH / "ground_truth.json").read_text("utf-8"))
     ids = [v for v in truth if not only or v in only]
-    app = create_app()
+    app = create_app(recover=False)
     async with app.router.lifespan_context(app):
         pool, driver = app.state.pool, available_driver()
         if pool is None or driver is None:

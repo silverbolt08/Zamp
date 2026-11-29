@@ -83,6 +83,22 @@ async def list_runs(
         return await repo.list_runs(conn, status=status, q=q, dataset=dataset)
 
 
+NOT_RERUNNABLE = "Only an interrupted or failed run can be re-run."
+
+
+@router.post("/runs/{run_id}/rerun", status_code=202)
+async def rerun_run(request: Request, run_id: UUID) -> dict[str, str]:
+    """Run an INTERRUPTED or ERROR run again from the start (same run, same documents)."""
+    pool = pool_or_503(request)
+    async with pool.connection() as conn:
+        if not await repo.run_exists(conn, run_id):
+            raise HTTPException(404, "Run not found.")
+        if runner.is_active(run_id) or not await repo.claim_for_rerun(conn, run_id):
+            raise HTTPException(409, NOT_RERUNNABLE)
+    await runner.rerun(run_id)
+    return {"status": "rerunning"}
+
+
 @router.get("/runs/{run_id}", response_model=RunDetail)
 async def get_run(request: Request, run_id: UUID) -> RunDetail:
     async with pool_or_503(request).connection() as conn:
@@ -242,11 +258,11 @@ async def run_events(request: Request, run_id: UUID) -> EventSourceResponse:
             over = (row is not None and row["status"] in {s.value for s in _TERMINAL}
                     and not runner.is_active(key))
             last = after
+            # A re-run run has more than one run_finished: replay all of history, then stop
+            # only if the run is over now.
             for ev in await bus.replay(key, after):
                 last = ev["id"]
                 yield _frame(ev)
-                if ev["type"] == "run_finished":
-                    return
             if over:
                 return
             while True:  # paused runs stay open until the client disconnects

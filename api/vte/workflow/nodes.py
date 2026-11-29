@@ -270,6 +270,12 @@ async def consistency_node(state: RunState) -> dict:
     return {}
 
 
+def _email_key(state: RunState, kind: str) -> str:
+    """Resend idempotency key: one email per run, attempt, kind and re-run generation."""
+    gen = state.get("generation") or 0
+    return f"{state['run_id']}:{state['attempt']}:{kind}" + (f":r{gen}" if gen else "")
+
+
 async def integrity_node(state: RunState) -> dict:
     async def compute() -> list[CheckResult]:
         run_id = UUID(state["run_id"])
@@ -441,7 +447,7 @@ async def communication_node(state: RunState) -> dict:
         raw_to = sub.get("email")
         to = raw_to.strip() if isinstance(raw_to, str) else ""
         sent = await email.send(to or None, msg.subject, msg.body,
-                                idempotency_key=f"{state['run_id']}:{state['attempt']}:vendor")
+                                idempotency_key=_email_key(state, "vendor"))
         async with get_pool().connection() as conn, conn.transaction():
             vendor_id = await repo.add_message(
                 conn, run_id, "vendor", msg.subject, msg.body, to, sent.delivery,
@@ -605,7 +611,7 @@ async def finalize_node(state: RunState) -> dict:
     raw_to = sub.get("email")
     to = raw_to.strip() if isinstance(raw_to, str) else ""
     sent = await email.send(to or None, msg.subject, msg.body,
-                            idempotency_key=f"{key}:{state['attempt']}:final")
+                            idempotency_key=_email_key(state, "final"))
     async with get_pool().connection() as conn, conn.transaction():
         vendor_id = await repo.add_message(conn, run_id, "vendor", msg.subject, msg.body, to,
                                            sent.delivery, sent.provider_id, source="template")

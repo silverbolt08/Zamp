@@ -266,6 +266,32 @@ async def add_message(
     return msg_id
 
 
+async def interrupt_running(conn: AsyncConnection) -> list[UUID]:
+    """Startup recovery: runs left RUNNING or QUEUED by a stopped process become INTERRUPTED."""
+    async with conn.cursor() as cur:
+        await cur.execute(
+            "UPDATE runs SET status = 'INTERRUPTED', updated_at = now() "
+            "WHERE status IN ('RUNNING', 'QUEUED') RETURNING id")
+        return [r[0] for r in await cur.fetchall()]
+
+
+async def claim_for_rerun(conn: AsyncConnection, run_id: UUID) -> bool:
+    """INTERRUPTED / ERROR -> RUNNING in one statement; the human decision of an earlier pass is
+    cleared (it belonged to the pass that failed). False if the run is in any other state."""
+    async with conn.cursor() as cur:
+        await cur.execute(
+            "UPDATE runs SET status = 'RUNNING', human_decision = NULL, pending_since = NULL, "
+            "decided_at = NULL, updated_at = now() "
+            "WHERE id = %s AND status IN ('INTERRUPTED', 'ERROR') RETURNING id", (run_id,))
+        return await cur.fetchone() is not None
+
+
+async def max_document_attempt(conn: AsyncConnection, run_id: UUID) -> int:
+    cur = await conn.execute("SELECT COALESCE(max(attempt), 1) FROM documents WHERE run_id = %s",
+                             (run_id,))
+    return (await cur.fetchone())[0]
+
+
 async def lock_run_state(conn: AsyncConnection, run_id: UUID) -> tuple[str, object] | None:
     """(status, decided_at) with the run row locked until the transaction ends."""
     async with conn.cursor() as cur:
