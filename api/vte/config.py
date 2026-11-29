@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _API_DIR = Path(__file__).resolve().parent.parent
@@ -35,7 +35,11 @@ class Settings(BaseSettings):
     resend_api_key: str | None = None
     email_from: str = "onboarding@resend.dev"
     email_to_override: str | None = None
-    public_base_url: str = "http://localhost:5173"
+    # Base of portal links in emails. On Render, RENDER_EXTERNAL_URL (set by Render) is used when
+    # PUBLIC_BASE_URL is not given.
+    public_base_url: str = Field(
+        default="http://localhost:5173",
+        validation_alias=AliasChoices("PUBLIC_BASE_URL", "RENDER_EXTERNAL_URL"))
     portal_token_ttl_days: int = 14
     # Overall budget for writing the vendor message with the model; then the template is used.
     message_llm_timeout_s: int = 20
