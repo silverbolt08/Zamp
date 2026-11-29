@@ -162,8 +162,8 @@ async def api(offline, pg, neo):  # neo: empties demo__test; the lifespan reseed
 
 @pytest.mark.parametrize("scenario, expected", [
     ("HP", "APPROVED"), ("E1", "REJECTED"), ("E2A", "APPROVED"), ("E2B", "PENDING_VENDOR"),
-    ("E3", "PENDING_VENDOR"),
-])  # E4 needs the integrity stage (Task 26); its documents are recorded already
+    ("E3", "PENDING_VENDOR"), ("E4", "REJECTED"),
+])
 async def test_demo_scenarios_run_offline_with_cache(api, pg, scenario, expected):
     assert get_settings().llm_provider == "gemini" and not get_settings().gemini_api_key
     resp = await api.post(f"/api/demo/scenarios/{scenario}/run", params={"as_of": AS_OF})

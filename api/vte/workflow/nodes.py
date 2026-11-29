@@ -14,9 +14,19 @@ from vte.checks.catalog import make_result
 from vte.checks.consistency import consistency_checks
 from vte.checks.format_checks import format_checks
 from vte.checks.graph_check import (
-    GRAPH_TIMEOUT_S, UNAVAILABLE_ID, graph_changed, graph_stage_checks)
+    GRAPH_TIMEOUT_S,
+    UNAVAILABLE_ID,
+    graph_changed,
+    graph_stage_checks,
+)
 from vte.checks.intake import (
-    CONFIDENCE_THRESHOLD, extract_document, extraction_checks, intake_checks)
+    CONFIDENCE_THRESHOLD,
+    extract_document,
+    extraction_checks,
+    intake_checks,
+)
+from vte.checks.integrity import integrity_checks
+from vte.checks.sanctions import sanctions_checks
 from vte.db import repo
 from vte.db.pool import get_pool
 from vte.decision import decide
@@ -257,6 +267,26 @@ async def consistency_node(state: RunState) -> dict:
                                   date.fromisoformat(state["as_of"]), attempts)
 
     await _run_stage(state, Stage.consistency, compute)
+    return {}
+
+
+async def integrity_node(state: RunState) -> dict:
+    async def compute() -> list[CheckResult]:
+        run_id = UUID(state["run_id"])
+        async with get_pool().connection() as conn:
+            docs = await repo.get_documents(conn, run_id)
+        exts, attempts = await _load_extractions(run_id)
+        return integrity_checks(state["submission"], docs, exts, attempts)
+
+    await _run_stage(state, Stage.integrity, compute)
+    return {}
+
+
+async def sanctions_node(state: RunState) -> dict:
+    async def compute() -> list[CheckResult]:
+        return sanctions_checks(state["submission"])
+
+    await _run_stage(state, Stage.sanctions, compute)
     return {}
 
 

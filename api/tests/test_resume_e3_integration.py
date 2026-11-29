@@ -72,10 +72,13 @@ async def test_e3_pending_then_reply_then_approved_same_run(api, pg):
         k: c["summary"] for k, c in d["checks"].items() if c["outcome"] != "ok"}
     assert d["portal_url"] is None and d["decided_at"] is not None
     attempts = _attempts(await check_rows(pg, run_id))
+    new_doc_id = next(x["id"] for x in d["documents"] if x["source"] == "vendor_reply")
     assert all(a == [1] for cid, a in attempts.items() if cid.startswith("format.")), attempts
     assert {cid for cid, a in attempts.items() if 2 in a} == {
         "intake.required.ADDRESS_PROOF", "extract.ADDRESS_PROOF",
-        "consistency.address_proof_age", "consistency.match.address"}, attempts
+        "consistency.address_proof_age", "consistency.match.address",
+        # the reply's new document gets its own metadata check (nothing else re-runs)
+        f"integrity.metadata.{new_doc_id}"}, attempts
     assert attempts["intake.required.ADDRESS_PROOF"] == [1, 2]
     assert attempts["consistency.address_proof_age"] == [1, 2]
     assert d["checks"]["intake.required.ADDRESS_PROOF"]["attempt"] == 2
