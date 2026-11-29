@@ -163,13 +163,17 @@ async def get_run_detail(conn: AsyncConnection, run_id: UUID) -> RunDetail:
 
 
 async def list_runs(
-    conn: AsyncConnection, status: str | None = None, q: str | None = None
+    conn: AsyncConnection, status: str | None = None, q: str | None = None,
+    dataset: str | None = None,
 ) -> list[RunSummary]:
     sql = (
         f"SELECT id, dataset, scenario_id, {_COMPANY} AS company_name, "
         "status, risk_score, created_at, pending_since, decided_at FROM runs"
     )
     where, params = [], []
+    if dataset:
+        where.append("dataset = %s")
+        params.append(dataset)
     if status:
         where.append("status = %s")
         params.append(getattr(status, "value", status))

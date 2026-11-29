@@ -230,3 +230,59 @@ export interface RunGraph {
   /** "<this> → <Label> <display> ← <other> (<status>)", one per link. */
   paths: string[]
 }
+
+/** One row of GET /api/runs. */
+export interface RunSummary {
+  id: string
+  dataset: string
+  scenario_id: string | null
+  company_name: string | null
+  status: RunStatus
+  risk_score: number | null
+  created_at: string
+  pending_since: string | null
+  decided_at: string | null
+}
+
+/** GET /api/dashboard/summary (demo dataset only). */
+export interface DashboardSummary {
+  counts: Record<'APPROVED' | 'PENDING_VENDOR' | 'PENDING_STAFF' | 'REJECTED' | 'RUNNING' | 'ERROR', number>
+  pending: { run_id: string; company: string | null; status: RunStatus; waiting_since: string; waiting_hours: number }[]
+  top_stuck_reasons: { issue_code: string; label: string; count: number }[]
+  avg_hours_to_approval: number | null
+}
+
+export interface CodeStats {
+  precision: number | null
+  recall: number | null
+  support: number
+  raised: number
+}
+
+export interface EvalVendorRow {
+  id: string
+  expected: string
+  got: string
+  expected_codes: string[]
+  got_codes: string[]
+  seconds: number
+}
+
+/** GET /api/eval/latest (null before the first evaluation). */
+export interface EvalLatest {
+  id: string
+  started_at: string
+  finished_at: string
+  llm_mode: 'cache' | 'live'
+  metrics: {
+    total: number
+    accuracy: number
+    false_rejection_rate: number | null
+    false_approval_rate: number | null
+    per_code: Record<string, CodeStats>
+    avg_seconds: number
+    confusion: Record<string, Record<string, number>>
+    documents?: { recorded: number; test_reader: number }
+  }
+  per_vendor: EvalVendorRow[]
+}

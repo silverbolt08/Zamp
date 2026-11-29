@@ -42,10 +42,11 @@ async def create_and_start(
     uploads: list[Upload],
     scenario_id: str | None = None,
     as_of: str | None = None,
+    dataset: str = "demo",
 ) -> UUID:
     """Store the run and its documents in one transaction, then schedule the workflow."""
     async with pool.connection() as conn, conn.transaction():
-        run_id = await repo.create_run(conn, "demo", scenario_id, submission,
+        run_id = await repo.create_run(conn, dataset, scenario_id, submission,
                                        vendor_key=vendor_key(submission))
         for u in uploads:
             await repo.add_document(conn, run_id, u.filename, u.mime, u.content,
@@ -75,10 +76,11 @@ async def submit_run(
 
 @router.get("/runs", response_model=list[RunSummary])
 async def list_runs(
-    request: Request, status: RunStatus | None = None, q: str | None = None
+    request: Request, status: RunStatus | None = None, q: str | None = None,
+    dataset: Literal["demo", "eval"] | None = None,
 ) -> list[RunSummary]:
     async with pool_or_503(request).connection() as conn:
-        return await repo.list_runs(conn, status=status, q=q)
+        return await repo.list_runs(conn, status=status, q=q, dataset=dataset)
 
 
 @router.get("/runs/{run_id}", response_model=RunDetail)

@@ -16,7 +16,7 @@ from vte.graphdb.client import (
 )
 from vte.graphdb.writer import seed_if_empty
 from vte.portal import TokenLogFilter
-from vte.routes import demo, health, portal, runs
+from vte.routes import dashboard, demo, eval, health, portal, runs
 from vte.workflow import runner
 from vte.workflow.build import build_graph
 
@@ -99,6 +99,8 @@ def create_app() -> FastAPI:
     app.include_router(runs.router, prefix="/api")
     app.include_router(demo.router, prefix="/api")
     app.include_router(portal.router, prefix="/api")
+    app.include_router(dashboard.router, prefix="/api")
+    app.include_router(eval.router, prefix="/api")
     return app
 
 
