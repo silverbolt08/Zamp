@@ -19,6 +19,14 @@ REL_TYPES = {"BankAccount": "PAYS_TO", "PAN": "HAS_PAN", "GSTIN": "HAS_GSTIN",
              "Signatory": "SIGNED_BY"}
 
 
+# When a vendor becomes REJECTED, remember when and by which run (None: the seed), so a later
+# run can tell a rejection from before it (R28). A separate SET, before the status SET.
+_REJECTION_SET = (
+    "SET v.rejected_at = CASE WHEN $status = 'REJECTED' THEN $now ELSE v.rejected_at END, "
+    "v.rejected_run_id = CASE WHEN $status = 'REJECTED' THEN $run_id "
+    "ELSE v.rejected_run_id END")
+
+
 @dataclass(frozen=True)
 class Identifier:
     label: str
@@ -81,6 +89,7 @@ async def _upsert_tx(tx: AsyncManagedTransaction, dataset: str, key: str, name: 
     now = datetime.now(UTC).isoformat()
     await tx.run(
         "MERGE (v:Vendor {dataset: $dataset, key: $key}) "
+        f"{_REJECTION_SET} "
         # Rejection is sticky: a resubmission must not launder a rejected vendor's status.
         "SET v.name = $name, v.run_id = $run_id, v.updated_at = $now, "
         "v.status = CASE WHEN v.status = 'REJECTED' THEN v.status ELSE $status END",
@@ -162,15 +171,19 @@ async def rekey_vendor(driver: AsyncDriver, dataset: str, old: str, new: str,
         return await session.execute_write(_rekey_tx, dataset, old, new, run_id)
 
 
-async def set_vendor_status(driver: AsyncDriver, dataset: str, key: str, status: str) -> None:
+async def set_vendor_status(driver: AsyncDriver, dataset: str, key: str, status: str,
+                            run_id: str | None = None) -> None:
     """Set the vendor's status. A REJECTED vendor stays REJECTED unless this is a terminal
-    decision (APPROVED or REJECTED); a pending status never downgrades a rejection."""
+    decision (APPROVED or REJECTED); a pending status never downgrades a rejection. A
+    rejection also records when and by which run (`rejected_at`, `rejected_run_id`)."""
     await driver.execute_query(
         "MATCH (v:Vendor {dataset: $dataset, key: $key}) "
+        f"{_REJECTION_SET} "
         "SET v.updated_at = $now, v.status = CASE "
         "WHEN v.status = 'REJECTED' AND NOT $status IN ['APPROVED', 'REJECTED'] THEN v.status "
         "ELSE $status END",
-        dataset=dataset, key=key, status=status, now=datetime.now(UTC).isoformat())
+        dataset=dataset, key=key, status=status, run_id=run_id,
+        now=datetime.now(UTC).isoformat())
 
 
 async def seed(driver: AsyncDriver, dataset: str) -> int:

@@ -3,13 +3,13 @@
 Each run has an asyncio.Lock held for the whole of a graph invocation (first pass or resume),
 so a resume that arrives while the first pass is still finishing (between the vendor message
 and the interrupt) waits for it instead of racing it. Who may resume at all is decided in the
-database (the portal reply's conditional claim); the lock and the "is the thread waiting at
-await_vendor" check are the in-process second guard.
+database (the portal reply's or the staff decision's conditional claim); the lock and the "is
+the thread waiting at await_vendor / await_staff" check are the in-process second guard.
 
 After an invocation returns, a checkpoint with pending `next` nodes means the run is paused
-(waiting for the vendor): no run_finished. run_finished is emitted only for APPROVED,
-REJECTED and ERROR. The checkpoint lives in Postgres, so a paused run can be resumed by a
-fresh process after a restart.
+(waiting for the vendor or for staff): no run_finished. run_finished is emitted only for
+APPROVED, REJECTED (by the rules, or by staff once finalize has run) and ERROR. The checkpoint
+lives in Postgres, so a paused run can be resumed by a fresh process after a restart.
 
 Failures (R38, superseding R23 m2 for PENDING_*): a failure after an APPROVED or REJECTED
 decision keeps that status. A failure after a PENDING decision but before the pause ends the
@@ -19,6 +19,7 @@ paused run as it is.
 """
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 from uuid import UUID
 
 from langgraph.graph.state import CompiledStateGraph
@@ -29,7 +30,7 @@ from vte.db.pool import get_pool
 from vte.events import bus
 from vte.models import RunStatus
 from vte.workflow import state as wf_state
-from vte.workflow.build import AWAIT_VENDOR
+from vte.workflow.build import AWAIT_STAFF, AWAIT_VENDOR
 from vte.workflow.state import initial_state
 
 log = logging.getLogger(__name__)
@@ -108,7 +109,28 @@ async def resume_vendor(run_id, reply: dict) -> None:
         raise RuntimeError("workflow not configured (checkpointer unavailable)")
     key = str(run_id)
     prev = _tasks.get(key)
-    _track(key, asyncio.create_task(_resume(key, reply, prev), name=f"resume-{key}"))
+    _track(key, asyncio.create_task(_resume(key, reply, prev, AWAIT_VENDOR, _vendor_replied),
+                                    name=f"resume-{key}"))
+
+
+async def resume_staff(run_id, payload: dict) -> None:
+    """Resume a run paused at await_staff with the staff decision {decision, note, actor, at},
+    in the background. The caller has already claimed the run (status RUNNING) and stored the
+    decision in the same statement. Only schedules: finalize emits staff_decided, and this
+    runner emits run_finished once the graph returns."""
+    if _graph is None:
+        raise RuntimeError("workflow not configured (checkpointer unavailable)")
+    key = str(run_id)
+    prev = _tasks.get(key)
+    _track(key, asyncio.create_task(_resume(key, payload, prev, AWAIT_STAFF, None),
+                                    name=f"staff-{key}"))
+
+
+async def _vendor_replied(key: str, reply: dict) -> None:
+    await bus.emit(key, "vendor_replied", payload={
+        "reply_id": reply.get("reply_id"), "attempt": reply.get("attempt"),
+        "documents": len(reply.get("documents") or []),
+        "fields": sorted(reply.get("fields") or {}), "note": bool(reply.get("note"))})
 
 
 async def _status(run_id: UUID) -> str | None:
@@ -140,27 +162,42 @@ async def _execute(key: str, as_of: str, pinned: bool = False) -> None:
 
 
 class NotWaiting(RuntimeError):
-    """The run's checkpoint is not paused at await_vendor."""
+    """The run's checkpoint is not paused at the node the resume is for."""
 
 
-async def _resume(key: str, reply: dict, prev: asyncio.Task | None) -> None:
+def _ended_awaiting_staff(snapshot) -> bool:
+    """A finished thread whose rule decision was PENDING_STAFF and that has no staff decision
+    yet (written by the graph before Task 24, which ended there)."""
+    values = snapshot.values or {}
+    return (not snapshot.next and not values.get("staff_decision")
+            and (values.get("decision") or {}).get("status") == "PENDING_STAFF")
+
+
+async def _resume(key: str, value: dict, prev: asyncio.Task | None, node: str,
+                  announce: Callable[[str, dict], Awaitable[None]] | None) -> None:
     run_id = UUID(key)
     if prev is not None and not prev.done():
         await asyncio.wait({prev})  # holds the lock anyway; this keeps the reference alive
     async with _lock(key):
-        try:
-            await bus.emit(key, "vendor_replied", payload={
-                "reply_id": reply.get("reply_id"), "attempt": reply.get("attempt"),
-                "documents": len(reply.get("documents") or []),
-                "fields": sorted(reply.get("fields") or {}), "note": bool(reply.get("note"))})
-        except Exception:
-            log.exception("could not record vendor_replied for run %s", key)
+        if announce is not None:
+            try:
+                await announce(key, value)
+            except Exception:
+                log.exception("could not announce the resume of run %s", key)
         try:
             snapshot = await _graph.aget_state(_config(key))
-            if AWAIT_VENDOR not in snapshot.next:
-                raise NotWaiting(f"run {key} is not waiting for the vendor "
+            if node in snapshot.next:
+                await _graph.ainvoke(Command(resume=value), _config(key))
+            elif node == AWAIT_STAFF and _ended_awaiting_staff(snapshot):
+                # Reached PENDING_STAFF before the await_staff node existed: its thread ended
+                # there. Record the decision as await_staff's output, then run finalize.
+                log.info("run %s: staff decision on a pre-await_staff checkpoint", key)
+                await _graph.aupdate_state(_config(key), {"staff_decision": value},
+                                           as_node=AWAIT_STAFF)
+                await _graph.ainvoke(None, _config(key))
+            else:
+                raise NotWaiting(f"run {key} is not waiting at {node} "
                                  f"(next: {list(snapshot.next)})")
-            await _graph.ainvoke(Command(resume=reply), _config(key))
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -188,8 +225,6 @@ async def _report_outcome(key: str, run_id: UUID) -> None:
         log.info("run %s paused (%s) before %s", key, status, list(snapshot.next))
     elif status in _FINISHED:
         await bus.emit(key, "run_finished", payload={"status": status})
-    elif status == RunStatus.PENDING_STAFF.value:
-        log.info("run %s awaits staff review", key)  # Task 24: await_staff interrupt
     else:
         log.warning("run %s returned from the graph with status %s", key, status)
 

@@ -1,9 +1,10 @@
-"""Run submission and staff-facing run read APIs."""
+"""Run submission, staff-facing run read APIs and the staff decision."""
 import asyncio
 import json
 import logging
 import re
-from typing import Annotated
+from datetime import UTC, datetime
+from typing import Annotated, Literal
 from urllib.parse import quote
 from uuid import UUID
 
@@ -11,6 +12,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, Response, Upl
 from fastapi.encoders import jsonable_encoder
 from neo4j.exceptions import DriverError, Neo4jError
 from psycopg_pool import AsyncConnectionPool
+from pydantic import BaseModel, field_validator
 from sse_starlette.sse import EventSourceResponse
 
 from vte.db import repo
@@ -108,6 +110,64 @@ async def get_run_graph(request: Request, run_id: UUID) -> dict:
     except (Neo4jError, DriverError, OSError, TimeoutError):
         log.exception("reading the vendor graph for run %s failed", run_id)
         raise HTTPException(503, "The vendor graph (Neo4j) is not available.") from None
+
+
+NOTE_MAX_CHARS = 2000
+ACTOR_MAX_CHARS = 100
+NOT_WAITING_FOR_STAFF = "This run is not waiting for a staff decision."
+_LINE_BREAKS = re.compile(r"[\r\n\u0085\u2028\u2029]")
+_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+_CONTROL_BUT_LINES = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")  # keeps \t and \n
+
+
+class StaffDecisionIn(BaseModel):
+    """Staff Approve / Reject of a run waiting for staff review. There is no staff login:
+    `actor` is the name staff type in (self-declared)."""
+    decision: Literal["APPROVED", "REJECTED"]
+    note: str
+    actor: str
+
+    @field_validator("note")
+    @classmethod
+    def _note(cls, v: str) -> str:
+        v = _CONTROL_BUT_LINES.sub("", v.replace("\r\n", "\n").replace("\r", "\n"))
+        v = v.strip()
+        if not v:
+            raise ValueError("A note is required.")
+        if len(v) > NOTE_MAX_CHARS:
+            raise ValueError(f"The note must be at most {NOTE_MAX_CHARS} characters.")
+        return v
+
+    @field_validator("actor")
+    @classmethod
+    def _actor(cls, v: str) -> str:
+        if _LINE_BREAKS.search(v):
+            raise ValueError("The name must be one line.")
+        v = _CONTROL.sub("", v).strip()
+        if not v:
+            raise ValueError("Your name is required.")
+        if len(v) > ACTOR_MAX_CHARS:
+            raise ValueError(f"The name must be at most {ACTOR_MAX_CHARS} characters.")
+        return v
+
+
+@router.post("/runs/{run_id}/staff-decision", status_code=202)
+async def staff_decision(request: Request, run_id: UUID, body: StaffDecisionIn) -> dict:
+    """Approve or reject a run waiting for staff review (PENDING_STAFF only; 409 otherwise).
+    The database decides who acts: one conditional UPDATE moves the run to RUNNING and stores
+    the human decision, so of two concurrent decisions exactly one wins. The rule decision
+    stays as it is. 202 once the same run's resume is scheduled; it ends APPROVED/REJECTED."""
+    pool = pool_or_503(request)
+    human = {"decision": body.decision, "note": body.note, "actor": body.actor,
+             "at": datetime.now(UTC).isoformat()}
+    async with pool.connection() as conn, conn.transaction():
+        if not await repo.claim_for_staff(conn, run_id, human):
+            if not await repo.run_exists(conn, run_id):
+                raise HTTPException(404, "Run not found.")
+            raise HTTPException(409, NOT_WAITING_FOR_STAFF)
+    log.info("staff decision %s stored for run %s", body.decision, run_id)
+    await runner.resume_staff(run_id, human)
+    return {"status": "received"}
 
 
 def _content_disposition(filename: str) -> str:

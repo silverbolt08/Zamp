@@ -68,6 +68,26 @@ async def shared_links(driver: AsyncDriver, dataset: str, key: str) -> list[Link
     return _sorted([_link(r) for r in recs if r["label"] in WEIGHTS])
 
 
+@dataclass(frozen=True)
+class Standing:
+    """The vendor's own node: its status, and when / by which run it was last rejected."""
+    status: str | None
+    rejected_at: str | None
+    rejected_run_id: str | None
+
+
+async def vendor_standing(driver: AsyncDriver, dataset: str, key: str) -> Standing | None:
+    recs, _, _ = await driver.execute_query(
+        "MATCH (v:Vendor {dataset: $ds, key: $key}) "
+        "RETURN v.status AS status, v.rejected_at AS rejected_at, "
+        "v.rejected_run_id AS rejected_run_id LIMIT 1",
+        ds=dataset, key=key)
+    if not recs:
+        return None
+    r = recs[0]
+    return Standing(r["status"], r["rejected_at"], r["rejected_run_id"])
+
+
 def _ident_id(label: str, value: str) -> str:
     # Hashed so node ids never carry a raw identifier (bank account numbers in particular).
     return f"i:{label}:{hashlib.sha256(value.encode()).hexdigest()[:16]}"

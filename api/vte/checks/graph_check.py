@@ -9,7 +9,7 @@ from neo4j import AsyncDriver
 from neo4j.exceptions import DriverError, Neo4jError
 
 from vte.checks.catalog import make_result
-from vte.graphdb.queries import Link, path_summary, shared_links
+from vte.graphdb.queries import Link, Standing, path_summary, shared_links, vendor_standing
 from vte.graphdb.writer import upsert_vendor
 from vte.identity import vendor_key
 from vte.models import CheckResult, Evidence, IssueCode, Stage
@@ -18,6 +18,7 @@ log = logging.getLogger(__name__)
 
 GRAPH_TIMEOUT_S = 15
 UNAVAILABLE_ID = "graph.unavailable"
+PREVIOUSLY_REJECTED_ID = "graph.previously_rejected"
 DEPENDS_ON = ["graph"]
 
 # Submission fields that feed the vendor key or an identifier node: a change to any of them
@@ -87,6 +88,28 @@ def graph_checks(this_name: str, links: list[Link]) -> list[CheckResult]:
     return [_link_check(this_name, x) for x in links]
 
 
+_PREVIOUSLY_REJECTED_RULE = ("A vendor rejected before is never approved automatically when "
+                             "it applies again: staff review.")
+
+
+def previously_rejected(standing: Standing | None, run_id: str | None) -> bool:
+    """The vendor's own node is REJECTED, and not by this run (R28). A seeded rejection has
+    no run; so has a node rejected before the rejecting run was recorded."""
+    return (standing is not None and standing.status == "REJECTED"
+            and (standing.rejected_run_id is None or standing.rejected_run_id != run_id))
+
+
+def previously_rejected_check(standing: Standing) -> CheckResult:
+    """Staff only: names the earlier status and date; no vendor wording."""
+    when = (standing.rejected_at or "")[:10] or "an earlier date"
+    return make_result(
+        PREVIOUSLY_REJECTED_ID, Stage.graph, IssueCode.GRAPH_LINK_REVIEW,
+        f"Previously rejected vendor is resubmitting (REJECTED on {when})",
+        _PREVIOUSLY_REJECTED_RULE,
+        [Evidence(field="vendor_status", reference_value=f"REJECTED on {when}")],
+        DEPENDS_ON, severity=1.0)
+
+
 def unavailable_check() -> CheckResult:
     return make_result(UNAVAILABLE_ID, Stage.graph, IssueCode.GRAPH_LINK_REVIEW,
                        "Relationship graph unavailable — staff to verify links", _NO_LINKS_RULE,
@@ -104,7 +127,8 @@ def _name(submission: dict) -> str:
 async def graph_stage_checks(driver: AsyncDriver | None, dataset: str, submission: dict,
                              run_id: str | None) -> list[CheckResult]:
     """Upsert the vendor (UNDER_REVIEW), read its shared links, turn them into checks. A
-    missing or failing graph is a staff-review check, never a silent pass."""
+    vendor whose own node was already REJECTED before this run also gets a staff-review
+    check (R28). A missing or failing graph is a staff-review check, never a silent pass."""
     if driver is None:
         return [unavailable_check()]
     if vendor_key(submission) is None:
@@ -115,7 +139,9 @@ async def graph_stage_checks(driver: AsyncDriver | None, dataset: str, submissio
         async with asyncio.timeout(GRAPH_TIMEOUT_S):
             key = await upsert_vendor(driver, dataset, submission, run_id, "UNDER_REVIEW")
             links = await shared_links(driver, dataset, key)
+            standing = await vendor_standing(driver, dataset, key)
     except (Neo4jError, DriverError, OSError, TimeoutError):
         log.exception("vendor graph check failed for run %s; flagging for staff", run_id)
         return [unavailable_check()]
-    return graph_checks(_name(submission), links)
+    own = [previously_rejected_check(standing)] if previously_rejected(standing, run_id) else []
+    return own + graph_checks(_name(submission), links)

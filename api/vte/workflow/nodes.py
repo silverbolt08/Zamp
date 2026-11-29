@@ -26,7 +26,7 @@ from vte.graphdb.writer import rekey_vendor, set_vendor_status
 from vte.identity import vendor_key
 from vte.llm import get_provider
 from vte.llm.schemas import Extraction
-from vte.messages import compose_vendor_message, staff_summary
+from vte.messages import compose_vendor_message, staff_summary, template_message
 from vte.models import CheckResult, Evidence, IssueCode, Outcome, Stage
 from vte.workflow import state as wf_state
 from vte.workflow.state import RunState
@@ -332,7 +332,8 @@ async def _write_vendor_status(state: RunState, status: str) -> None:
         return
     try:
         async with asyncio.timeout(GRAPH_TIMEOUT_S):
-            await set_vendor_status(driver, graph_dataset(state["dataset"]), key, status)
+            await set_vendor_status(driver, graph_dataset(state["dataset"]), key, status,
+                                    run_id=state["run_id"])
     except Exception:
         log.exception("could not write status %s for run %s to the vendor graph",
                       status, state["run_id"])
@@ -495,3 +496,76 @@ async def apply_vendor_reply_node(state: RunState) -> dict:
         # the run started is not dated in the future (R37). A pinned as_of never moves.
         out["as_of"] = wf_state.today().isoformat()
     return out
+
+
+# --- staff review -----------------------------------------------------------------------
+
+
+async def await_staff_node(state: RunState) -> dict:
+    """Only the interrupt: LangGraph re-runs this node from its start on resume. The resume
+    value is the staff decision {decision, note, actor, at}, already stored on the run."""
+    decision = interrupt({"waiting_for": "staff"})
+    return {"staff_decision": decision}
+
+
+_STAFF_DECISIONS = ("APPROVED", "REJECTED")
+
+
+def _staff_note(human: dict, rule: dict | None) -> str:
+    """The staff-only record of the human decision, next to the rule decision it settled."""
+    rule = rule or {}
+    reasons = ", ".join(rule.get("reasons") or []) or "none"
+    return "\n".join([
+        f"Decision: {human['decision']} (by staff)",
+        f"By: {human.get('actor')}",
+        f"At: {human.get('at')}",
+        "",
+        "Note:",
+        str(human.get("note") or ""),
+        "",
+        (f"Rule decision: {rule.get('status')} (risk score {rule.get('risk_score')}; "
+         f"reasons: {reasons})"),
+    ])
+
+
+async def finalize_node(state: RunState) -> dict:
+    """Finish the run.
+
+    A rule-made APPROVED / REJECTED was already told to the vendor by the communication
+    node: nothing is left to do. After await_staff, the staff decision becomes the run's
+    final status (decided_at set, the open portal link closed, a staff message recording
+    who decided and why), the vendor graph gets the terminal status (which also clears a
+    sticky REJECTED on approval; failures are logged only), and the vendor gets the fixed
+    APPROVED / REJECTED wording (template only, no reasons, never the staff note). The rule
+    decision and risk score stay as they were. Emits staff_decided; the runner then emits
+    run_finished.
+    """
+    human = state.get("staff_decision")
+    if not human:
+        return {}
+    status = human.get("decision")
+    if status not in _STAFF_DECISIONS:
+        raise ValueError(f"not a staff decision: {status!r}")
+    run_id, key = UUID(state["run_id"]), state["run_id"]
+    sub = state["submission"]
+    # The decision first, in one transaction: once committed, a later failure keeps it (R38).
+    async with get_pool().connection() as conn, conn.transaction():
+        await repo.set_status(conn, run_id, status, decided=True)
+        await portal.close_for_run(conn, run_id)
+        await repo.add_message(conn, run_id, "staff", f"Staff decision: {status}",
+                               _staff_note(human, state.get("decision")), "staff", "console")
+    await _write_vendor_status(state, status)
+    await bus.emit(key, "staff_decided", payload={"decision": status,
+                                                  "actor": human.get("actor")})
+    msg = template_message(status, {}, None, company_name=_company(sub))
+    raw_to = sub.get("email")
+    to = raw_to.strip() if isinstance(raw_to, str) else ""
+    sent = await email.send(to or None, msg.subject, msg.body,
+                            idempotency_key=f"{key}:{state['attempt']}:final")
+    async with get_pool().connection() as conn, conn.transaction():
+        vendor_id = await repo.add_message(conn, run_id, "vendor", msg.subject, msg.body, to,
+                                           sent.delivery, sent.provider_id, source="template")
+    await bus.emit(key, "message_sent", payload={
+        "message_id": str(vendor_id), "audience": "vendor", "subject": msg.subject,
+        "delivery": sent.delivery, "source": "template"})
+    return {}

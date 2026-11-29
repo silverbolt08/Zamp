@@ -4,7 +4,7 @@ from enum import Enum
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, computed_field, model_validator
 
 
 class DocType(str, Enum):
@@ -190,3 +190,12 @@ class RunDetail(BaseModel):
     # Staff only: the vendor's portal link while its token is open (not closed, not expired).
     portal_url: str | None = None
     messages: list[MessageOut] = []
+
+    @computed_field
+    @property
+    def final_decision_by(self) -> Literal["rules", "staff"] | None:
+        """Who made the final APPROVED / REJECTED: staff (after staff review) or the rules.
+        None while the run is not decided. `decision` is always the rule decision."""
+        if self.status not in ("APPROVED", "REJECTED"):
+            return None
+        return "staff" if self.human_decision else "rules"

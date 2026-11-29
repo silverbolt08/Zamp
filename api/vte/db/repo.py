@@ -310,6 +310,25 @@ async def claim_for_reply(conn: AsyncConnection, run_id: UUID, token_hash: str) 
         return await cur.fetchone() is not None
 
 
+async def claim_for_staff(conn: AsyncConnection, run_id: UUID, human_decision: dict) -> bool:
+    """Move a run waiting for staff review to RUNNING and store the human decision, in one
+    conditional statement: of two concurrent decisions exactly one wins, and a run that is
+    not PENDING_STAFF (waiting for the vendor, running, decided) is never touched."""
+    async with conn.cursor() as cur:
+        await cur.execute(
+            "UPDATE runs SET status = 'RUNNING', pending_since = NULL, human_decision = %s, "
+            "updated_at = now() WHERE id = %s AND status = 'PENDING_STAFF' RETURNING id",
+            (Jsonb(human_decision), run_id),
+        )
+        return await cur.fetchone() is not None
+
+
+async def run_exists(conn: AsyncConnection, run_id: UUID) -> bool:
+    async with conn.cursor() as cur:
+        await cur.execute("SELECT 1 FROM runs WHERE id = %s", (run_id,))
+        return await cur.fetchone() is not None
+
+
 async def next_reply_attempt(conn: AsyncConnection, run_id: UUID) -> int:
     """Attempt number for a new vendor reply: the submission is attempt 1, reply n is n + 1.
     Call inside the claiming transaction (the claim holds the run's row lock)."""
