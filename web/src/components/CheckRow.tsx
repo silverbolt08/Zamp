@@ -24,7 +24,14 @@ export function CheckRow({ check, onOpen }: { check: CheckResult; onOpen: (check
         </span>
         <span>
           <span className="block">{plainText(check.summary)}</span>
-          <span className={`block text-sm font-semibold ${TONE[check.status]}`}>{label}</span>
+          <span className="flex flex-wrap gap-x-3 text-sm font-semibold">
+            <span className={TONE[check.status]}>{label}</span>
+            {check.attempt > 1 && (
+              <span className="inline-flex items-center gap-1 text-ink-muted">
+                <span aria-hidden="true">↻</span> Re-checked after the vendor replied
+              </span>
+            )}
+          </span>
         </span>
         <span className="mt-0.5 text-sm font-semibold whitespace-nowrap text-brand group-hover:underline">
           Evidence <span aria-hidden="true">›</span>

@@ -82,6 +82,53 @@ export interface RunDetail {
   updated_at: string
   pending_since: string | null
   decided_at: string | null
+  /** Open portal link while the run waits for the vendor (staff only). */
+  portal_url?: string | null
+  messages?: MessageOut[]
+  /** Who made the final call: the rules, or staff after a review; null while undecided. */
+  final_decision_by?: 'rules' | 'staff' | null
+}
+
+/** {decision, note, actor, at} stored when staff approve or reject a run. */
+export interface HumanDecision {
+  decision: 'APPROVED' | 'REJECTED'
+  note: string
+  actor: string
+  at: string
+}
+
+export type Delivery = 'sent' | 'console' | 'failed' | 'blocked'
+
+/** A stored message (staff API only). */
+export interface MessageOut {
+  id: string
+  audience: 'vendor' | 'staff'
+  subject: string
+  body: string
+  recipient: string
+  delivery: Delivery
+  provider_id: string | null
+  source: 'llm' | 'template' | null
+  portal_url: string | null
+  created_at: string
+}
+
+/** One item of GET /api/portal/{token}: built only from the vendor-facing text. */
+export interface PortalIssue {
+  index: number
+  /** The numbered request in the vendor's email this input belongs to. */
+  request: number
+  kind: 'document' | 'field'
+  doc_type?: string | null
+  field?: string | null
+  label: string
+  text: string
+}
+
+export interface PortalRequest {
+  company_name: string
+  issues: PortalIssue[]
+  expires_at: string
 }
 
 export type RunEventType =

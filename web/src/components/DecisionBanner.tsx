@@ -1,4 +1,4 @@
-import type { CheckResult, Decision } from '../api/types'
+import type { CheckResult, Decision, HumanDecision } from '../api/types'
 import { plainText } from '../lib/runText'
 import type { IconKind } from './StatusIcon'
 import { StatusIcon } from './StatusIcon'
@@ -42,17 +42,24 @@ const LOOKS: Record<Decision['status'], Look> = {
   },
 }
 
-/** The outcome of the run: the page's one bold element. Reasons are the checks' own summaries. */
+/** The outcome of the run: the page's one bold element. Reasons are the checks' own summaries.
+ * After a staff review, the staff decision leads and the rules' outcome is shown beside it. */
 export function DecisionBanner({
   decision,
   checks,
   onOpenCheck,
+  staff,
 }: {
   decision: Decision
   checks: Record<string, CheckResult>
   onOpenCheck: (c: CheckResult) => void
+  staff?: HumanDecision | null
 }) {
-  const l = LOOKS[decision.status]
+  const l = staff ? LOOKS[staff.decision] : LOOKS[decision.status]
+  const title = staff
+    ? `${staff.decision === 'APPROVED' ? 'Approved' : 'Rejected'} by ${staff.actor} after staff review`
+    : l.title
+  const lead = staff ? 'The rules sent this run to staff review because:' : l.lead
   return (
     <section aria-labelledby="decision-title" className={`px-5 py-5 sm:px-6 ${l.box}`}>
       <div className="flex items-start gap-4">
@@ -62,9 +69,15 @@ export function DecisionBanner({
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-ink-muted">Decision</p>
           <h2 id="decision-title" className={`text-3xl font-extrabold ${l.ink}`}>
-            {l.title}
+            {title}
           </h2>
-          <p className="mt-2 text-lg">{l.lead}</p>
+          {staff && (
+            <blockquote className="mt-3 border-l-4 border-line-strong bg-page px-4 py-2">
+              <p className="text-sm font-semibold text-ink-muted">Staff note</p>
+              <p className="whitespace-pre-wrap">{staff.note}</p>
+            </blockquote>
+          )}
+          <p className={staff ? 'mt-4 text-ink-muted' : 'mt-2 text-lg'}>{lead}</p>
           {decision.reasons.length > 0 && (
             <ul className="mt-2 space-y-1.5">
               {decision.reasons.map((id) => {

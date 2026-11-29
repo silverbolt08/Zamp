@@ -27,7 +27,7 @@ function look(v: StageView): Look {
     fail: { icon: 'fail', label: 'Failed', marker: 'border-fail bg-fail-soft text-fail', text: 'text-fail' },
     not_run: {
       icon: 'not_run',
-      label: v.notRunReason === 'not_built' ? 'Not in this build yet' : 'Not run',
+      label: 'Not run',
       marker: 'border-line bg-not-run-soft text-not-run',
       text: 'text-not-run',
     },

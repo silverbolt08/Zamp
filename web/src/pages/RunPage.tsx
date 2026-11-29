@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError, api } from '../api/client'
-import type { CheckResult, RunDetail } from '../api/types'
+import type { CheckResult, HumanDecision, RunDetail } from '../api/types'
 import { DecisionBanner } from '../components/DecisionBanner'
 import { EvidencePanel } from '../components/EvidencePanel'
+import { MessagePanel } from '../components/MessagePanel'
 import { RiskBreakdown } from '../components/RiskBreakdown'
 import { RunLog } from '../components/RunLog'
 import { StageTimeline } from '../components/StageTimeline'
+import { StaffReviewPanel } from '../components/StaffReviewPanel'
+import { WaitingNotice } from '../components/WaitingNotice'
 import type { ConnectionState } from '../hooks/useRunEvents'
 import { useRunEvents } from '../hooks/useRunEvents'
 import { describeEvent } from '../lib/runEventText'
@@ -36,8 +39,12 @@ function RunView({ runId }: { runId: string }) {
   const detailLoaded = useRef(false)
   const { events, stages, decision: liveDecision, finished, connection } = useRunEvents(runId)
 
-  // Initial load, then once more when a decision arrives and when the run finishes.
-  const decisionCount = events.filter((e) => e.type === 'decision').length
+  // Initial load, then again whenever the run changes hands: a decision, a pause (link and
+  // messages are stored by then), a reply or staff decision, and the end of the run.
+  const decisionCount = events.filter((e) =>
+    ['decision', 'paused', 'vendor_replied', 'staff_decided', 'message_sent'].includes(e.type),
+  ).length
+  const [reloads, setReloads] = useState(0)
   useEffect(() => {
     const ctl = new AbortController()
     let timer: number | undefined
@@ -70,7 +77,7 @@ function RunView({ runId }: { runId: string }) {
       ctl.abort()
       window.clearTimeout(timer)
     }
-  }, [runId, decisionCount, finished])
+  }, [runId, decisionCount, finished, reloads])
 
   // Latest result per check: the stored detail, overlaid by anything newer from the stream.
   const checks = useMemo(() => {
@@ -80,6 +87,9 @@ function RunView({ runId }: { runId: string }) {
   }, [detail, stages])
 
   const decision = liveDecision ?? detail?.decision ?? null
+  const staffDecision =
+    detail?.final_decision_by === 'staff' ? ((detail.human_decision as HumanDecision | null) ?? null) : null
+  const waitingForStaff = detail?.status === 'PENDING_STAFF' && !events.some((e) => e.type === 'staff_decided')
   const openCheck = openCheckId ? (checks[openCheckId] ?? null) : null
   const onOpenCheck = (c: CheckResult) => setOpenCheckId(c.check_id)
 
@@ -145,7 +155,7 @@ function RunView({ runId }: { runId: string }) {
 
       <div className="mt-8">
         {decision ? (
-          <DecisionBanner decision={decision} checks={checks} onOpenCheck={onOpenCheck} />
+          <DecisionBanner decision={decision} checks={checks} onOpenCheck={onOpenCheck} staff={staffDecision} />
         ) : errorEvent ? (
           <section className="border-l-8 border-fail bg-fail-soft px-5 py-4">
             <h2 className="text-xl font-bold text-fail">Stopped by an error</h2>
@@ -163,6 +173,18 @@ function RunView({ runId }: { runId: string }) {
         )}
       </div>
 
+      {detail && (detail.status === 'PENDING_VENDOR' || detail.status === 'PENDING_STAFF') && (
+        <div className="mt-6">
+          <WaitingNotice detail={detail} />
+        </div>
+      )}
+
+      {waitingForStaff && (
+        <div className="mt-6">
+          <StaffReviewPanel runId={runId} onDecided={() => setReloads((n) => n + 1)} />
+        </div>
+      )}
+
       <section aria-labelledby="stages-title" className="mt-10">
         <h2 id="stages-title" className="text-xl font-bold">
           {finished ? 'What was checked' : 'What is being checked'}
@@ -174,6 +196,12 @@ function RunView({ runId }: { runId: string }) {
       {decision && (
         <div className="mt-10">
           <RiskBreakdown decision={decision} checks={checks} />
+        </div>
+      )}
+
+      {detail?.messages && detail.messages.length > 0 && (
+        <div className="mt-10">
+          <MessagePanel messages={detail.messages} />
         </div>
       )}
 

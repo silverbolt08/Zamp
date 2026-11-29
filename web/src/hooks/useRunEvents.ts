@@ -43,7 +43,7 @@ export interface StageView {
   stage: Stage
   state: StageState
   /** Why a stage is 'not_run': the pipeline skipped it (not built yet) or the run stopped first. */
-  notRunReason: 'not_built' | 'stopped' | null
+  notRunReason: 'skipped' | 'stopped' | null
   durationMs: number | null
   /** When the stage last started (ISO time), for the elapsed time while it runs. */
   startedAt: string | null
@@ -107,7 +107,10 @@ export function deriveStages(events: RunEvent[], finished: boolean): Record<Stag
   }
 
   let stopped = false
+  let paused = false // waiting for the vendor or staff: stages that did not run are settled
   for (const ev of events) {
+    if (ev.type === 'paused') paused = true
+    else if (ev.type === 'vendor_replied' || ev.type === 'resumed' || ev.type === 'staff_decided') paused = false
     const v = ev.stage ? views[ev.stage] : undefined
     switch (ev.type) {
       case 'stage_started':
@@ -203,12 +206,12 @@ export function deriveStages(events: RunEvent[], finished: boolean): Record<Stag
     }
   }
 
-  if (finished) {
+  if (finished || paused) {
     for (const v of Object.values(views)) {
       if (v.state === 'pending') {
         v.state = 'not_run'
-        v.notRunReason = stopped ? 'stopped' : 'not_built'
-      } else if (v.state === 'running') {
+        v.notRunReason = stopped ? 'stopped' : 'skipped'
+      } else if (v.state === 'running' && finished) {
         v.state = 'not_run'
         v.notRunReason = 'stopped'
         v.summary = 'Stopped before finishing'

@@ -137,11 +137,12 @@ function FormSection({ title, children }: { title: string; children: ReactNode }
   )
 }
 
-function DemoPanel() {
+/** `locked`: the manual form is submitting. `onBusy` tells the page a demo run is starting,
+ * so the two never start at once. */
+function DemoPanel({ locked, onBusy }: { locked: boolean; onBusy: (busy: boolean) => void }) {
   const navigate = useNavigate()
   const [scenarios, setScenarios] = useState<Scenario[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [selected, setSelected] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [runError, setRunError] = useState<string | null>(null)
   const errId = useId()
@@ -159,6 +160,7 @@ function DemoPanel() {
 
   async function run(id: string) {
     setBusy(id)
+    onBusy(true)
     setRunError(null)
     try {
       const { run_id } = await api.postJson<{ run_id: string }>(`/api/demo/scenarios/${id}/run`, {})
@@ -166,6 +168,7 @@ function DemoPanel() {
     } catch (e) {
       setRunError(errorText(e))
       setBusy(null)
+      onBusy(false)
     }
   }
 
@@ -189,37 +192,23 @@ function DemoPanel() {
       {scenarios && (
         <ul
           className="mt-4 divide-y divide-line border-y border-line bg-page"
-          role="radiogroup"
           aria-label="Demo scenarios"
         >
           {scenarios.map((s) => {
-            const isSel = selected === s.id
             return (
               <li
                 key={s.id}
-                className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 ${isSel ? 'border-l-4 border-l-brand pl-3' : ''}`}
+                className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
               >
-                <label className="flex min-w-0 flex-1 basis-64 cursor-pointer items-start gap-3">
-                  <input
-                    type="radio"
-                    name="scenario"
-                    value={s.id}
-                    checked={isSel}
-                    disabled={busy !== null}
-                    onChange={() => setSelected(s.id)}
-                    aria-describedby={errId}
-                    className="mt-1.5 size-4 shrink-0 accent-brand"
-                  />
-                  <span>
-                    <span className="block font-semibold">{s.title}</span>
-                    <span className="block text-sm text-ink-muted">{s.description}</span>
-                  </span>
-                </label>
+                <div className="min-w-0 flex-1 basis-64">
+                  <span className="block font-semibold">{s.title}</span>
+                  <span className="block text-sm text-ink-muted">{s.description}</span>
+                </div>
                 <button
                   type="button"
-                  disabled={busy !== null}
+                  disabled={busy !== null || locked}
                   onClick={() => run(s.id)}
-                  aria-label={`Run scenario: ${s.title}`}
+                  aria-label={`${busy === s.id ? "Starting" : "Run"} scenario: ${s.title}`}
                   className="border border-brand bg-page px-4 py-1.5 font-semibold text-brand hover:bg-ground disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {busy === s.id ? 'Starting…' : 'Run'}
@@ -250,6 +239,8 @@ export function SubmitPage() {
   const [fileErrors, setFileErrors] = useState<Record<string, string>>({})
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [demoStarting, setDemoStarting] = useState(false)
+  const locked = submitting || demoStarting
   const submitErrId = useId()
   const countryId = useId()
 
@@ -323,7 +314,7 @@ export function SubmitPage() {
       </PageHeading>
 
       <div className="mt-8">
-        <DemoPanel />
+        <DemoPanel locked={submitting} onBusy={setDemoStarting} />
       </div>
 
       <h2 className="mt-12 text-2xl font-bold">Or submit a real vendor</h2>
@@ -337,7 +328,7 @@ export function SubmitPage() {
           <select
             id={countryId}
             value={country}
-            disabled={submitting}
+            disabled={locked}
             onChange={(e) => {
               setCountry(e.target.value as Country)
               setFieldErrors({})
@@ -376,7 +367,7 @@ export function SubmitPage() {
                     inputMode={f.inputMode}
                     autoComplete="off"
                     required={f.required}
-                    disabled={submitting}
+                    disabled={locked}
                     value={values[f.name] ?? ''}
                     onChange={(e) => setValue(f.name, e.target.value)}
                     aria-invalid={err ? true : undefined}
@@ -405,7 +396,7 @@ export function SubmitPage() {
             files={files}
             onChange={changeFiles}
             serverErrors={fileErrors}
-            disabled={submitting}
+            disabled={locked}
             describedBy={submitError ? submitErrId : undefined}
           />
         </fieldset>
@@ -427,7 +418,7 @@ export function SubmitPage() {
           </p>
           <button
             type="submit"
-            disabled={submitting}
+            disabled={locked}
             aria-describedby={submitError ? submitErrId : undefined}
             className="bg-brand px-6 py-2.5 font-bold text-page hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >

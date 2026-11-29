@@ -44,15 +44,17 @@ export function describeEvent(ev: RunEvent): string | null {
     case 'decision':
       return `Decision: ${DECISION_WORD[p.status as Decision['status']] ?? String(p.status)}`
     case 'message_sent':
-      return 'Message sent to the vendor'
+      return p.audience === 'staff' ? 'Staff summary saved' : 'Message sent to the vendor'
     case 'paused':
-      return 'Paused, waiting for a reply'
+      return p.waiting_for === 'staff' ? 'Paused, waiting for staff review' : 'Paused, waiting for the vendor to reply'
     case 'vendor_replied':
       return 'The vendor replied'
     case 'resumed':
       return 'Resumed with the new information'
-    case 'staff_decided':
-      return 'Staff recorded a decision'
+    case 'staff_decided': {
+      const word = p.decision === 'REJECTED' ? 'Rejected' : 'Approved'
+      return `${word} by ${String(p.actor ?? 'staff')} after staff review`
+    }
     case 'rate_limited': {
       const w = p as RateLimitedPayload
       return waitText(waitSeconds(w), w.reason)
