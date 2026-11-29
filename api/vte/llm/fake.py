@@ -13,4 +13,7 @@ class FakeProvider:
         return Extraction(doc_type=DocType.UNKNOWN, fields={})
 
     async def write_message(self, prompt: str) -> WrittenMessage:
-        return WrittenMessage(subject="Action needed on your vendor onboarding", body=prompt)
+        # The offline "rewrite": hand back the draft part of the message prompt unchanged.
+        _, marker, draft = prompt.partition("--- DRAFT ---\n")
+        return WrittenMessage(subject="Action needed on your vendor onboarding",
+                              body=draft if marker else prompt)

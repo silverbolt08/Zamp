@@ -1,6 +1,8 @@
 from vte.llm.schemas import FIELDS_BY_TYPE
 
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v1"  # part of every extraction cache key: do not change (R32)
+# Part of every message cache key only; bump when MESSAGE_PROMPT changes.
+MESSAGE_PROMPT_VERSION = "m1"
 
 _FIELD_LIST = "\n".join(f"- {t.value}: {', '.join(f)}" for t, f in FIELDS_BY_TYPE.items())
 
@@ -16,3 +18,20 @@ Rules:
 Supported document types and their fields:
 {_FIELD_LIST}
 """
+
+# The model sees only the decision kind, the company's own name, the request items and the
+# portal link, inside the draft. Never checks, evidence, issue codes or other vendors' details.
+MESSAGE_PROMPT = """You write a short email from a vendor onboarding team to a vendor.
+
+Rewrite the draft below in a friendly, professional tone.
+Rules:
+- Keep every numbered request, in the same order, as a numbered list (1., 2., ...). Do not add, merge, drop or reinterpret requests.
+- Keep the link exactly as written, if there is one.
+- Do not add any facts, reasons, names, numbers or promises that are not in the draft.
+- Plain text only, no markdown.
+
+Decision: {decision}
+Company: {company}
+
+--- DRAFT ---
+{draft}"""

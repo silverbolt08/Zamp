@@ -16,7 +16,7 @@ from typing import Literal
 from pydantic import BaseModel, ValidationError
 
 from vte.llm.base import LLMProvider
-from vte.llm.prompts import PROMPT_VERSION
+from vte.llm.prompts import MESSAGE_PROMPT_VERSION, PROMPT_VERSION
 from vte.llm.schemas import DocumentInput, Extraction, WrittenMessage
 
 log = logging.getLogger(__name__)
@@ -25,7 +25,10 @@ DEFAULT_CACHE_DIR = Path(__file__).resolve().parent.parent / "data" / "llm_cache
 
 
 def _key(kind: str, ident: str) -> str:
-    return hashlib.sha256((PROMPT_VERSION + kind + ident).encode()).hexdigest()
+    """Extraction keys depend on PROMPT_VERSION only. Message keys have their own version
+    (R32), so rewording the message prompt never invalidates the recorded document readings."""
+    version = MESSAGE_PROMPT_VERSION if kind == "write_message" else PROMPT_VERSION
+    return hashlib.sha256((version + kind + ident).encode()).hexdigest()
 
 
 def extract_cache_path(sha256: str, cache_dir: Path | None = None) -> Path:
