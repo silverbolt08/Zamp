@@ -1,0 +1,16 @@
+.git
+.env
+**/.venv
+**/__pycache__
+**/*.pyc
+**/node_modules
+web/dist
+web/test-results
+web/playwright-report
+api/tests
+.superpowers
+.playwright-mcp
+.claude
+*.pdf
+!api/synth_out/**/*.pdf
+!api/vte/**/*.pdf

@@ -23,10 +23,9 @@ def _client(app):
 @pytest.fixture
 async def api(pg, neo):
     app = create_app()
-    async with app.router.lifespan_context(app):
-        async with _client(app) as client:
-            client.app = app
-            yield client
+    async with app.router.lifespan_context(app), _client(app) as client:
+        client.app = app
+        yield client
 
 
 async def _stranded_hp(pg, status: str) -> UUID:
@@ -59,9 +58,8 @@ async def test_startup_marks_running_as_interrupted(pg, neo):
 async def test_second_process_does_not_recover(pg, neo):
     running = await _stranded_hp(pg, "RUNNING")
     app = create_app(recover=False)
-    async with app.router.lifespan_context(app):
-        async with pg.connection() as conn:
-            assert (await repo.get_run(conn, running))["status"] == "RUNNING"
+    async with app.router.lifespan_context(app), pg.connection() as conn:
+        assert (await repo.get_run(conn, running))["status"] == "RUNNING"
 
 
 async def test_rerun_interrupted_run_finishes(api, pg):

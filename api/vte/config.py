@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     # Appended to a run's dataset wherever the workflow touches Neo4j (tests use "__test" so
     # they never write into the real demo graph).
     graph_dataset_suffix: str = ""
+    # Built web app (production image): served at / with a fallback to index.html for app
+    # routes. Unset in development, where Vite serves the web app.
+    web_dist: str | None = None
 
     @field_validator("gemini_fallback_model", mode="before")
     @classmethod

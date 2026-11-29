@@ -1,8 +1,8 @@
 from vte.checks.formats import (
     is_valid_eu_vat,
     is_valid_gstin,
-    is_valid_ifsc,
     is_valid_iban,
+    is_valid_ifsc,
     is_valid_indian_phone,
     is_valid_pan,
     is_valid_pincode,

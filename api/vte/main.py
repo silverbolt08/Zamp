@@ -2,10 +2,13 @@ import asyncio
 import logging
 import sys
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
+from vte.config import get_settings
 from vte.db.pool import apply_schema, close_pool, get_pool, make_checkpointer_pool
 from vte.graphdb.client import (
     close_driver,
@@ -95,6 +98,25 @@ async def lifespan(app: FastAPI):
         await _safely("close driver", close_driver())
 
 
+def _serve_web(app: FastAPI) -> None:
+    """Production: serve the built web app on the same port as the API. A path that names a
+    file in the build is that file; any other non-API path is the single-page app."""
+    dist = get_settings().web_dist
+    if not dist or not Path(dist, "index.html").is_file():
+        return
+    root = Path(dist).resolve()
+    index = root / "index.html"
+
+    @app.get("/{path:path}", include_in_schema=False)
+    async def web(path: str) -> FileResponse:
+        if path == "api" or path.startswith("api/"):
+            raise HTTPException(404, "Not found.")
+        target = (root / path).resolve()
+        if path and target.is_file() and target.is_relative_to(root):
+            return FileResponse(target)
+        return FileResponse(index, headers={"Cache-Control": "no-cache"})
+
+
 def create_app(recover: bool = True) -> FastAPI:
     """`recover=False` for a second process sharing the database (the evaluation CLI): only the
     api server may mark runs it finds RUNNING as interrupted."""
@@ -106,7 +128,9 @@ def create_app(recover: bool = True) -> FastAPI:
     app.include_router(portal.router, prefix="/api")
     app.include_router(dashboard.router, prefix="/api")
     app.include_router(eval.router, prefix="/api")
+    _serve_web(app)
     return app
 
 
 app = create_app()
+
