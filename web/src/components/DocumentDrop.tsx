@@ -70,16 +70,20 @@ export function DocumentDrop({ files, onChange, serverErrors = {}, disabled, des
           setDragging(false)
           if (!disabled) add(e.dataTransfer.files)
         }}
-        className={`block cursor-pointer rounded-lg border-2 border-dashed px-5 py-8 text-center has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
-          dragging ? 'border-brand bg-ground' : 'border-line-strong bg-page'
+        className={`flex cursor-pointer flex-col items-center rounded-xl border border-dashed px-5 py-7 text-center transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
+          dragging ? 'border-brand bg-brand-soft/50' : 'border-line-strong bg-ground/50 hover:border-brand/60'
         } ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
       >
-        <span className="block font-semibold">Drop files here, or choose them from your computer</span>
-        <span id={hintId} className="mt-1 block text-sm text-ink-muted">
-          PDF, PNG or JPEG. Up to {MAX_FILES} files, 10 MB each.
+        <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-full border border-line bg-page text-brand shadow-xs">
+          <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7">
+            <path d="M10 13V4m0 0L6.5 7.5M10 4l3.5 3.5M4 13v2.5h12V13" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </span>
-        <span className="mt-3 inline-block border border-ink px-3 py-1.5 text-sm font-semibold">
-          Choose files
+        <span className="mt-3 block text-sm">
+          <span className="font-semibold text-brand">Choose files</span> or drag them here
+        </span>
+        <span id={hintId} className="mt-1 block text-xs text-ink-muted">
+          PDF, PNG or JPEG. Up to {MAX_FILES} files, 10 MB each.
         </span>
         <input
           id={inputId}
@@ -103,11 +107,11 @@ export function DocumentDrop({ files, onChange, serverErrors = {}, disabled, des
       )}
 
       {files.length > 0 && (
-        <ul className="mt-4 divide-y divide-line border-y border-line" aria-label="Chosen documents">
+        <ul className="mt-4 divide-y divide-line rounded-xl border border-line" aria-label="Chosen documents">
           {files.map((f, i) => {
             const problem = fileProblem(f) ?? serverErrors[f.name] ?? null
             return (
-              <li key={`${f.name}-${f.size}`} className="py-3">
+              <li key={`${f.name}-${f.size}`} className="px-4 py-3">
                 <div className="flex items-center justify-between gap-4">
                   <span className="min-w-0 break-words">
                     {f.name} <span className="text-ink-muted">({formatSize(f.size)})</span>
@@ -117,7 +121,7 @@ export function DocumentDrop({ files, onChange, serverErrors = {}, disabled, des
                     disabled={disabled}
                     onClick={() => remove(i)}
                     aria-label={`Remove ${f.name}`}
-                    className="shrink-0 font-semibold text-brand underline underline-offset-2 disabled:opacity-60"
+                    className="shrink-0 text-sm font-medium text-ink-muted hover:text-fail disabled:opacity-60"
                   >
                     Remove
                   </button>

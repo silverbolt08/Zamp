@@ -9,7 +9,7 @@ function points(n: number) {
 export function RiskBreakdown({ decision, checks }: { decision: Decision; checks: Record<string, CheckResult> }) {
   return (
     <section aria-labelledby="risk-title">
-      <h2 id="risk-title" className="text-xl font-bold">
+      <h2 id="risk-title" className="font-semibold">
         Risk score
       </h2>
       {decision.risk_breakdown.length === 0 ? (

@@ -1,53 +1,21 @@
 import type { Decision, RunDetail } from '../api/types'
 import { docTypeLabel, formatDateTime } from '../lib/runText'
 
-/** Risk 0–100 as a meter, with the bands the rules use to colour it. */
-function RiskMeter({ score }: { score: number }) {
-  const pct = Math.max(0, Math.min(100, score))
-  const tone = pct >= 70 ? 'bg-rejected' : pct >= 30 ? 'bg-pending' : 'bg-approved'
-  const word = pct >= 70 ? 'High' : pct >= 30 ? 'Medium' : pct > 0 ? 'Low' : 'None'
-  return (
-    <div>
-      <div className="flex items-baseline justify-between">
-        <span className="text-5xl leading-none font-bold tabular-nums">{score}</span>
-        <span className="text-sm font-semibold text-ink-muted">{word} risk</span>
-      </div>
-      <div
-        role="meter"
-        aria-label="Risk score"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={score}
-        className="mt-3 h-2 overflow-hidden rounded-full bg-line"
-      >
-        <div className={`h-full rounded-full ${tone} transition-[width] duration-700`} style={{ width: `${pct}%` }} />
-      </div>
-      <div className="mt-1 flex justify-between text-xs text-ink-muted tabular-nums" aria-hidden="true">
-        <span>0</span>
-        <span>100</span>
-      </div>
-    </div>
-  )
-}
-
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="border-t border-line py-5 first:border-t-0 first:pt-0">
-      <h2 className="mb-3 text-sm font-semibold text-ink-muted">{title}</h2>
+      <h2 className="mb-3 text-sm font-semibold">{title}</h2>
       {children}
     </section>
   )
 }
 
-/** The case at a glance, beside the story of the run: risk, documents and timing. */
-export function CaseRail({ detail, decision }: { detail: RunDetail | null; decision: Decision | null }) {
+/** The case at a glance, beside the story of the run: documents and timing. */
+export function CaseRail({ detail }: { detail: RunDetail | null; decision?: Decision | null }) {
   if (!detail) return null
   const docs = detail.documents
   return (
-    <aside aria-label="Case summary" className="rounded-lg border border-line bg-page p-5 lg:sticky lg:top-6">
-      <Section title="Risk score">
-        {decision ? <RiskMeter score={decision.risk_score} /> : <p className="text-ink-muted">Scored when the checks finish.</p>}
-      </Section>
+    <aside aria-label="Case summary" className="panel p-5 lg:sticky lg:top-10">
       <Section title={`Documents received (${docs.length})`}>
         <ul className="space-y-2.5">
           {docs.map((d) => (

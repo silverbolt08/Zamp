@@ -10,10 +10,10 @@ export function RunLog({ events }: { events: RunEvent[] }) {
   })
   return (
     <section aria-labelledby="log-title">
-      <details className="group rounded-lg border border-line">
+      <details className="group panel">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden">
           <span>
-            <h2 id="log-title" className="inline text-lg font-bold">
+            <h2 id="log-title" className="inline font-semibold">
               Run log
             </h2>
             <span className="ml-3 text-sm text-ink-muted">

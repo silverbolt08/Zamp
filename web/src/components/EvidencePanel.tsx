@@ -189,7 +189,7 @@ export function EvidencePanel({
           <header className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-ink-muted">Evidence</p>
-              <h2 id="evidence-title" className="text-xl font-bold">
+              <h2 id="evidence-title" className="text-lg font-semibold">
                 {plainText(check.summary)}
               </h2>
               <p className={`mt-1 flex items-center gap-1.5 font-semibold ${TONE[check.status]}`}>

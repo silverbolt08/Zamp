@@ -90,7 +90,7 @@ function StageItem({
   const body = (
     <>
       <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-        <span className={`text-lg font-bold ${muted ? 'text-ink-muted' : 'text-ink'}`}>{label}</span>
+        <span className={`font-semibold ${muted ? 'text-ink-muted' : 'text-ink'}`}>{label}</span>
         <span className={`text-sm font-semibold ${l.text}`}>{l.label}</span>
         {elapsed !== null && (
           <span className="text-sm text-ink-muted">{wholeSeconds(elapsed)} so far</span>

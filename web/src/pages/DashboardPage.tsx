@@ -75,9 +75,9 @@ function Counts({ summary }: { summary: DashboardSummary }) {
   ]
   const total = items.reduce((n, [, v]) => n + v, 0)
   return (
-    <section aria-label="Vendor checks by status" className="rounded-lg border border-line p-5 sm:p-6">
+    <section aria-label="Vendor checks by status" className="panel p-5 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-lg font-bold">
+        <p className="font-semibold">
           {total} vendor {total === 1 ? 'check' : 'checks'}
         </p>
         <p className="text-sm text-ink-muted">Demo data only; evaluation runs are kept apart.</p>
@@ -143,7 +143,7 @@ function VendorsTab({ summary }: { summary: DashboardSummary }) {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <fieldset>
           <legend className="sr-only">Show</legend>
-          <div className="flex flex-wrap gap-1 rounded-lg bg-ground p-1">
+          <div className="flex flex-wrap gap-1 rounded-lg bg-ground-strong p-1">
             {FILTERS.map((f) => (
               <label
                 key={f.value}
@@ -178,7 +178,7 @@ function VendorsTab({ summary }: { summary: DashboardSummary }) {
           />
         </label>
       </div>
-      <div className="overflow-hidden rounded-lg border border-line">
+      <div className="overflow-hidden panel">
         {rows === null ? (
           <p className="px-5 py-8 text-ink-muted">Loading the vendor checks…</p>
         ) : rows.length === 0 ? (
@@ -231,14 +231,14 @@ function PendingTab({ summary }: { summary: DashboardSummary }) {
   if (summary.pending.length === 0)
     return (
       <div className="rounded-lg border border-dashed border-line-strong px-6 py-10 text-center">
-        <p className="text-lg font-bold">Nothing is waiting</p>
+        <p className="font-semibold">Nothing is waiting</p>
         <p className="mt-1 text-ink-muted">Every vendor check has a final decision.</p>
       </div>
     )
   return (
     <div>
       <p className="text-ink-muted">Longest wait first. Open a row to chase the vendor or decide.</p>
-      <ol className="mt-4 divide-y divide-line overflow-hidden rounded-lg border border-line">
+      <ol className="mt-4 divide-y divide-line overflow-hidden panel">
         {summary.pending.map((p) => (
           <li key={p.run_id}>
             <Link
@@ -268,8 +268,8 @@ function InsightsTab({ summary }: { summary: DashboardSummary }) {
   const max = Math.max(1, ...summary.top_stuck_reasons.map((r) => r.count))
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <section aria-labelledby="stuck-title" className="rounded-lg border border-line p-5 sm:p-6">
-        <h3 id="stuck-title" className="text-lg font-bold">
+      <section aria-labelledby="stuck-title" className="panel p-5 sm:p-6">
+        <h3 id="stuck-title" className="font-semibold">
           Why vendors are stuck
         </h3>
         <p className="text-sm text-ink-muted">The issues behind the checks still waiting on a vendor or on staff.</p>
@@ -291,8 +291,8 @@ function InsightsTab({ summary }: { summary: DashboardSummary }) {
           </ul>
         )}
       </section>
-      <section aria-labelledby="time-title" className="security-print rounded-lg border border-line p-5 sm:p-6">
-        <h3 id="time-title" className="text-lg font-bold">
+      <section aria-labelledby="time-title" className="security-print panel p-5 sm:p-6">
+        <h3 id="time-title" className="font-semibold">
           Average time to approval
         </h3>
         <p className="mt-4 text-5xl leading-none font-bold tabular-nums">

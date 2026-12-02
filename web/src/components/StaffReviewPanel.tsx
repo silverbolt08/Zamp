@@ -72,7 +72,7 @@ export function StaffReviewPanel({ runId, onDecided }: { runId: string; onDecide
 
   if (done) {
     return (
-      <p role="status" className="border border-line px-5 py-4 font-semibold">
+      <p role="status" className="panel px-5 py-4 font-medium">
         Decision recorded — finishing the run…
       </p>
     )
@@ -80,8 +80,8 @@ export function StaffReviewPanel({ runId, onDecided }: { runId: string; onDecide
 
   const action = decision === 'REJECTED' ? 'Reject vendor' : decision === 'APPROVED' ? 'Approve vendor' : 'Record decision'
   return (
-    <section aria-labelledby="staff-title" className="border-2 border-ink px-5 py-5">
-      <h2 id="staff-title" className="text-xl font-bold">
+    <section aria-labelledby="staff-title" className="panel border-t-[3px] border-t-brand px-5 py-5 sm:px-6">
+      <h2 id="staff-title" className="font-semibold">
         Staff decision
       </h2>
       <p className="text-ink-muted">

@@ -73,7 +73,7 @@ function FileSlot({
           setDragging(false)
           if (!disabled && e.dataTransfer.files[0]) onChange(e.dataTransfer.files[0])
         }}
-        className={`mt-2 flex cursor-pointer items-center gap-4 rounded-lg border-2 px-4 py-4 transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
+        className={`mt-2 flex cursor-pointer items-center gap-4 rounded-xl border px-4 py-4 transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
           file && !problem
             ? 'border-solid border-brand bg-brand-soft/50'
             : dragging
@@ -176,7 +176,7 @@ function ReplyForm({ token, req }: { token: string; req: PortalRequest }) {
 
   if (sent) {
     return (
-      <div role="status" className="decision-reveal rounded-lg border border-line border-t-[6px] border-t-approved px-6 py-7">
+      <div role="status" className="decision-reveal panel border-t-[6px] border-t-approved px-6 py-7">
         <h2 className="text-2xl font-bold">Thanks — we’re checking your documents now.</h2>
         <p className="mt-2">
           You don’t need to do anything else. If we need anything more, we’ll email you a new link.
@@ -189,11 +189,11 @@ function ReplyForm({ token, req }: { token: string; req: PortalRequest }) {
     <form onSubmit={submit} noValidate className="space-y-8">
       <ol className="space-y-5">
         {reqGroups.map((g) => (
-          <li key={g.request} className="rounded-lg border border-line p-5 sm:p-6">
+          <li key={g.request} className="panel p-5 sm:p-6">
             <p className="flex gap-4 text-lg">
               <span
                 aria-hidden="true"
-                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-page"
+                className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand-ink"
               >
                 {g.request}
               </span>
@@ -254,11 +254,11 @@ function ReplyForm({ token, req }: { token: string; req: PortalRequest }) {
         )}
       </p>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t-2 border-ink pt-6">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-6">
         <button
           type="submit"
           disabled={sending || !anything}
-          className="w-full bg-brand px-7 py-3 text-lg font-bold text-page hover:bg-brand-ink disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          className="btn-primary w-full px-6 py-2.5 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           {sending ? 'Sending…' : 'Send to us'}
         </button>
@@ -342,14 +342,14 @@ export function PortalPage() {
   return (
     <div>
       <p className="text-lg text-ink-muted">{req.company_name ? `Hello, ${req.company_name}` : 'Hello'}</p>
-      <h1 className="mt-1 text-4xl leading-[1.1] font-bold sm:text-5xl">
+      <h1 className="mt-1 text-[2rem] leading-tight font-semibold">
         {(() => {
           const n = new Set(req.issues.map((i) => i.request)).size
           return n === 1 ? 'One thing to finish your onboarding' : `${n} things to finish your onboarding`
         })()}
       </h1>
       <p className="mt-4 text-lg text-ink-muted">Send us what is listed below. We check it straight away and email you if anything else is needed.</p>
-      <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-ground px-3 py-1.5 text-sm">
+      <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-line bg-page px-3 py-1.5 text-sm shadow-xs">
         <svg viewBox="0 0 20 20" aria-hidden="true" className="size-4 text-brand" fill="none" stroke="currentColor" strokeWidth="1.8">
           <rect x="4.5" y="9" width="11" height="8" rx="1.5" />
           <path d="M7 9V6.5a3 3 0 016 0V9" />

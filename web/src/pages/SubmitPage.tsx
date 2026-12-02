@@ -12,13 +12,19 @@ interface Scenario {
 }
 
 // What each prepared case should come to, so the outcome can be checked at a glance.
-const EXPECTED: Record<string, { label: string; tone: string }> = {
-  HP: { label: 'Approved', tone: 'bg-approved' },
-  E1: { label: 'Rejected', tone: 'bg-rejected' },
-  E2A: { label: 'Approved', tone: 'bg-approved' },
-  E2B: { label: 'Waiting for vendor', tone: 'bg-pending' },
-  E3: { label: 'Waiting for vendor', tone: 'bg-pending' },
-  E4: { label: 'Rejected', tone: 'bg-rejected' },
+const PILL = {
+  approved: 'bg-approved-soft text-approved',
+  pending: 'bg-pending-soft text-pending',
+  rejected: 'bg-rejected-soft text-rejected',
+}
+const DOT = { approved: 'bg-approved', pending: 'bg-pending', rejected: 'bg-rejected' }
+const EXPECTED: Record<string, { label: string; tone: keyof typeof PILL }> = {
+  HP: { label: 'Approved', tone: 'approved' },
+  E1: { label: 'Rejected', tone: 'rejected' },
+  E2A: { label: 'Approved', tone: 'approved' },
+  E2B: { label: 'Waits for vendor', tone: 'pending' },
+  E3: { label: 'Waits for vendor', tone: 'pending' },
+  E4: { label: 'Rejected', tone: 'rejected' },
 }
 
 type Country = 'IN' | 'DE' | 'FR' | 'NL'
@@ -143,9 +149,9 @@ function errorText(err: unknown): string {
 /** A form section: its title in a left column on wide screens, its fields on the right. */
 function FormSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="border-t border-line pt-7 md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-x-10">
-      <legend className="mb-4 text-lg font-bold md:float-left md:mb-0 md:w-52">{title}</legend>
-      <div className="grid max-w-2xl gap-x-5 gap-y-5 sm:grid-cols-2 md:col-start-2">{children}</div>
+    <fieldset className="border-t border-line px-5 py-6 sm:px-6 md:grid md:grid-cols-[11rem_minmax(0,1fr)] md:gap-x-8">
+      <legend className="float-left mb-4 w-full font-semibold md:mb-0 md:w-44">{title}</legend>
+      <div className="clear-both grid gap-x-4 gap-y-4 sm:grid-cols-2 md:clear-none md:col-start-2">{children}</div>
     </fieldset>
   )
 }
@@ -160,21 +166,22 @@ const OUTCOMES: { label: string; rule: string; tone: string }[] = [
 /** The four outcomes and the rule behind each: what a first-time reader needs to know. */
 function OutcomeKey() {
   return (
-    <section aria-labelledby="outcomes-title" className="rounded-lg border border-line p-5">
-      <h2 id="outcomes-title" className="font-bold">
+    <section aria-labelledby="outcomes-title" className="panel p-5">
+      <h2 id="outcomes-title" className="font-semibold">
         How a vendor is decided
       </h2>
-      <ol className="mt-3 space-y-3">
+      <ol className="mt-4 space-y-3.5">
         {OUTCOMES.map((o) => (
-          <li key={o.label} className="grid grid-cols-[0.75rem_minmax(0,1fr)] gap-x-3">
-            <span aria-hidden="true" className={`mt-1.5 size-2.5 rounded-full ${o.tone}`} />
+          <li key={o.label} className="grid grid-cols-[0.625rem_minmax(0,1fr)] gap-x-3">
+            <span aria-hidden="true" className={`mt-[0.45rem] size-2 rounded-full ${o.tone}`} />
             <span className="text-sm">
-              <span className="font-semibold">{o.label}.</span> <span className="text-ink-muted">{o.rule}</span>
+              <span className="block font-medium">{o.label}</span>
+              <span className="block text-ink-muted">{o.rule}</span>
             </span>
           </li>
         ))}
       </ol>
-      <p className="mt-4 border-t border-line pt-3 text-sm text-ink-muted">Checked in this order; the first that applies wins.</p>
+      <p className="mt-4 border-t border-line pt-3 text-xs text-ink-muted">Checked in this order. The first that applies wins.</p>
     </section>
   )
 }
@@ -215,47 +222,52 @@ function DemoPanel({ locked, onBusy }: { locked: boolean; onBusy: (busy: boolean
   }
 
   return (
-    <section aria-labelledby="demo-heading" className="security-print border-y-2 border-ink px-4 py-6 sm:px-7 sm:py-8">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
-        <h2 id="demo-heading" className="text-2xl font-bold">
+    <section aria-labelledby="demo-heading" className="panel overflow-hidden">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-5 py-4 sm:px-6">
+        <h2 id="demo-heading" className="font-semibold">
           Prepared cases
         </h2>
-        <p className="text-ink-muted">Sample vendors with their documents attached. Each check takes about ten seconds.</p>
+        <p className="text-sm text-ink-muted">Sample vendors with documents attached. About ten seconds each.</p>
       </div>
 
       {loadError && (
-        <p role="alert" className="mt-4 font-semibold text-fail">
+        <p role="alert" className="border-t border-line px-6 py-4 font-medium text-fail">
           <span aria-hidden="true">✕ </span>Could not load the scenarios. {loadError}
         </p>
       )}
-      {!scenarios && !loadError && <p className="mt-4 text-ink-muted">Loading scenarios…</p>}
+      {!scenarios && !loadError && <p className="border-t border-line px-6 py-4 text-ink-muted">Loading the prepared cases…</p>}
 
       {scenarios && (
-        <ul className="mt-6 divide-y divide-line border border-line bg-page" aria-label="Demo scenarios">
+        <ul className="divide-y divide-line border-t border-line" aria-label="Demo scenarios">
           {scenarios.map((s) => {
             const exp = EXPECTED[s.id]
             return (
               <li
                 key={s.id}
-                className="grid grid-cols-[3.25rem_minmax(0,1fr)] items-start gap-x-4 gap-y-3 px-4 py-4 sm:grid-cols-[3.75rem_minmax(0,1fr)_auto] sm:items-center sm:px-5"
+                className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-3 px-5 py-4 transition-colors hover:bg-ground/70 sm:grid-cols-[3.5rem_minmax(0,1fr)_9.5rem_auto] sm:items-center sm:px-6"
               >
-                <span className="micr pt-0.5 text-brand-ink sm:pt-0">{s.id}</span>
+                <span className="micr inline-flex w-fit rounded-md border border-line bg-ground px-1.5 py-0.5 text-xs font-medium text-ink">
+                  {s.id}
+                </span>
                 <div className="min-w-0">
-                  <span className="block font-semibold">{s.title}</span>
+                  <span className="block font-medium">{s.title}</span>
                   <span className="mt-0.5 block text-sm text-ink-muted">{s.description}</span>
-                  {exp && (
-                    <span className="mt-2 flex items-center gap-2 text-sm font-semibold">
-                      <span aria-hidden="true" className={`size-2 rounded-full ${exp.tone}`} />
-                      Should end: {exp.label}
-                    </span>
-                  )}
                 </div>
+                {exp ? (
+                  <span className={`col-start-2 inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium sm:col-start-3 ${PILL[exp.tone]}`}>
+                    <span aria-hidden="true" className={`size-1.5 rounded-full ${DOT[exp.tone]}`} />
+                    <span className="sr-only">Should end: </span>
+                    {exp.label}
+                  </span>
+                ) : (
+                  <span />
+                )}
                 <button
                   type="button"
                   disabled={busy !== null || locked}
                   onClick={() => run(s.id)}
                   aria-label={`${busy === s.id ? 'Starting' : 'Run'} scenario: ${s.title}`}
-                  className="col-start-2 justify-self-start bg-brand px-5 py-2 font-semibold text-page hover:bg-brand-ink disabled:cursor-not-allowed disabled:opacity-60 sm:col-start-3"
+                  className="btn-secondary col-start-2 justify-self-start px-3.5 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-60 sm:col-start-4"
                 >
                   {busy === s.id ? 'Starting…' : 'Run check'}
                 </button>
@@ -264,7 +276,7 @@ function DemoPanel({ locked, onBusy }: { locked: boolean; onBusy: (busy: boolean
           })}
         </ul>
       )}
-      <p id={errId} role="alert" className={runError ? 'mt-3 font-semibold text-fail' : 'sr-only'}>
+      <p id={errId} role="alert" className={runError ? 'border-t border-line px-6 py-3 font-medium text-fail' : 'sr-only'}>
         {runError && (
           <>
             <span aria-hidden="true">✕ </span>
@@ -353,25 +365,23 @@ export function SubmitPage() {
   }
 
   return (
-    <div className="max-w-5xl">
-      <div className="grid items-start gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <PageHeading title="Check a new vendor">
-          The vendor's documents are read, then every detail is checked against the GST registry, the
-          watchlists and every vendor seen before. Most checks finish in seconds.
-        </PageHeading>
-        <OutcomeKey />
-      </div>
+    <div>
+      <PageHeading title="New vendor check">
+        Documents are read, then every detail is checked against the GST registry, the UN and MHA
+        watchlists and every vendor seen before.
+      </PageHeading>
 
-      <div className="mt-10">
-        <DemoPanel locked={submitting} onBusy={setDemoStarting} />
-      </div>
+      <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="min-w-0 space-y-6">
+      <DemoPanel locked={submitting} onBusy={setDemoStarting} />
 
-      <h2 className="mt-14 text-2xl font-bold">Check your own vendor</h2>
-      <p className="mt-1 text-ink-muted">Fields marked * are required.</p>
-
-      <form onSubmit={onSubmit} noValidate className="mt-6 space-y-8">
-        <div className="md:pl-[15.5rem]">
-          <label htmlFor={countryId} className="block font-semibold">
+      <form onSubmit={onSubmit} noValidate className="panel overflow-hidden">
+        <div className="px-5 pt-5 pb-1 sm:px-6">
+          <h2 className="font-semibold">Check your own vendor</h2>
+          <p className="mt-0.5 text-sm text-ink-muted">Fields marked * are required.</p>
+        </div>
+        <div className="px-5 pt-4 pb-6 sm:px-6 md:pl-[14.5rem]">
+          <label htmlFor={countryId} className="block text-sm font-medium">
             Country of registration <span aria-hidden="true">*</span>
           </label>
           <select
@@ -382,7 +392,7 @@ export function SubmitPage() {
               setCountry(e.target.value as Country)
               setFieldErrors({})
             }}
-            className="mt-1 w-full max-w-xs border border-line-strong bg-page px-3 py-2"
+            className="mt-1.5 w-full max-w-xs border border-line-strong bg-page px-3 py-2"
           >
             {COUNTRIES.map((c) => (
               <option key={c.code} value={c.code}>
@@ -401,11 +411,11 @@ export function SubmitPage() {
               const err = fieldErrors[f.name]
               return (
                 <div key={f.name} className={f.half ? '' : 'sm:col-span-2'}>
-                  <label htmlFor={id} className="block font-semibold">
+                  <label htmlFor={id} className="block text-sm font-medium">
                     {f.label} {f.required && <span aria-hidden="true">*</span>}
                   </label>
                   {f.hint && (
-                    <p id={hintId} className="text-sm text-ink-muted">
+                    <p id={hintId} className="text-xs text-ink-muted">
                       {f.hint}
                     </p>
                   )}
@@ -421,7 +431,7 @@ export function SubmitPage() {
                     onChange={(e) => setValue(f.name, e.target.value)}
                     aria-invalid={err ? true : undefined}
                     aria-describedby={[f.hint ? hintId : '', err ? errId : ''].filter(Boolean).join(' ') || undefined}
-                    className={`mt-1.5 w-full border bg-page px-3 py-2.5 focus:border-brand ${err ? 'border-2 border-fail' : 'border-line-strong'}`}
+                    className={`mt-1.5 w-full border bg-page px-3 py-2 ${err ? 'border-fail ring-3 ring-fail/10' : 'border-line-strong'}`}
                   />
                   {err && (
                     <p id={errId} className="mt-1 flex gap-2 text-sm font-semibold text-fail">
@@ -435,10 +445,10 @@ export function SubmitPage() {
           </FormSection>
         ))}
 
-        <fieldset className="border-t border-line pt-7 md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-x-10">
-          <legend className="mb-4 text-lg font-bold md:float-left md:mb-0 md:w-52">Documents</legend>
-          <div className="md:col-start-2">
-          <p className="mb-4 text-ink-muted">
+        <fieldset className="border-t border-line px-5 py-6 sm:px-6 md:grid md:grid-cols-[11rem_minmax(0,1fr)] md:gap-x-8">
+          <legend className="float-left mb-4 w-full font-semibold md:mb-0 md:w-44">Documents</legend>
+          <div className="clear-both md:clear-none md:col-start-2">
+          <p className="mb-4 text-sm text-ink-muted">
             For example the registration certificate, PAN or tax card, a cancelled cheque or bank
             letter, and a recent utility bill.
           </p>
@@ -452,12 +462,12 @@ export function SubmitPage() {
           </div>
         </fieldset>
 
-        <div className="border-t-2 border-ink pt-6 md:pl-[15.5rem]">
+        <div className="flex flex-wrap items-center justify-end gap-4 border-t border-line bg-ground/60 px-5 py-4 sm:px-6">
           <p
             id={submitErrId}
             role="alert"
             className={
-              submitError ? 'mb-4 border-l-4 border-fail bg-fail-soft px-4 py-3 font-semibold text-fail' : 'sr-only'
+              submitError ? 'mr-auto rounded-lg bg-fail-soft px-3 py-2 text-sm font-medium text-fail' : 'sr-only'
             }
           >
             {submitError && (
@@ -471,12 +481,17 @@ export function SubmitPage() {
             type="submit"
             disabled={locked}
             aria-describedby={submitError ? submitErrId : undefined}
-            className="bg-brand px-7 py-3 text-lg font-bold text-page hover:bg-brand-ink disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn-primary px-5 py-2.5 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? 'Starting the check…' : 'Run the check'}
           </button>
         </div>
       </form>
+      </div>
+      <div className="lg:sticky lg:top-10">
+        <OutcomeKey />
+      </div>
+      </div>
     </div>
   )
 }

@@ -13,7 +13,7 @@ export function MessagePanel({ messages }: { messages: MessageOut[] }) {
   if (messages.length === 0) return null
   return (
     <section aria-labelledby="messages-title">
-      <h2 id="messages-title" className="text-xl font-bold">
+      <h2 id="messages-title" className="font-semibold">
         Messages
       </h2>
       <p className="text-ink-muted">What the vendor was told, and the summaries kept for staff.</p>

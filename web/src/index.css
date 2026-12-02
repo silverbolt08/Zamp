@@ -1,47 +1,55 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. Direction: a due-diligence file for Indian vendor onboarding. The material it
- * borrows from is the cheque: security-printed teal, Prussian ink, identifiers set like the
- * magnetic-ink line (see DECISIONS.md). Colours live here as custom properties and are exposed to Tailwind
- * below, so `bg-page`, `text-ink`, `text-pass`, `bg-pass-soft` and so on are the only
- * colour utilities available. Every fg/soft pair is WCAG AA (>= 4.5:1) as text on its soft
- * background and on white. Status colour is never the only signal: always pair it with an
- * icon and a written label.
+ * Design system: an enterprise risk-intelligence product (see DECISIONS.md).
+ * A light canvas with white surfaces, a dark sidebar, one emerald accent, and four semantic
+ * colours used only for meaning: green approved/verified, amber needs attention, red rejected
+ * or critical, blue information/processing. Every fg/soft pair is WCAG AA as text on its soft
+ * tint and on white. Status colour is never the only signal: pair it with an icon and a label.
  */
 :root {
   /* Surfaces and ink */
-  --page: #ffffff;
-  --ground: #eef3f2; /* cheque paper */
-  --ink: #14233b; /* Prussian ink */
-  --ink-muted: #4a5868;
-  --line: #c9d4d2;
-  --line-strong: #7f8f8d;
-  --brand: #0e5e5a; /* security-print teal */
-  --brand-ink: #0a4744;
-  --brand-soft: #dcebe8;
-  --focus: #0e5e5a;
+  --page: #ffffff; /* surfaces: panels, inputs */
+  --ground: #f7f8fa; /* the canvas behind panels */
+  --ground-strong: #eef0f3; /* table headers, segmented controls */
+  --ink: #172033;
+  --ink-muted: #697586;
+  --line: #e5e7eb;
+  --line-strong: #c9ced6;
+  --nav: #111827;
+  --nav-ink: #e5e7eb;
+  --nav-muted: #8b94a3;
+  --nav-line: #1f2937;
+
+  /* Accent */
+  --brand: #087f68;
+  --brand-ink: #066454;
+  --brand-soft: #e7f5f1;
+  --focus: #087f68;
+
+  /* Information / processing */
+  --info: #175cd3;
+  --info-soft: #eff4ff;
 
   /* Check status: pass / warn / fail */
-  --pass: #1d6b3c;
-  --pass-soft: #e5f2ea;
-  --warn: #8a4b00;
-  --warn-soft: #fcefd9;
-  --fail: #a4231c;
-  --fail-soft: #fbe6e4;
+  --pass: #067647;
+  --pass-soft: #ecfdf3;
+  --warn: #b54708;
+  --warn-soft: #fffaeb;
+  --fail: #b42318;
+  --fail-soft: #fef3f2;
 
-  /* Decision: APPROVED / PENDING (awaiting vendor = soft fill, awaiting staff = soft fill
-     plus a solid border in the same hue) / REJECTED */
-  --approved: #155c33;
-  --approved-soft: #ddefe3;
-  --pending: #7e4600;
-  --pending-soft: #fbebcf;
-  --rejected: #931b16;
-  --rejected-soft: #f9dfdc;
+  /* Decision: APPROVED / PENDING / REJECTED */
+  --approved: #067647;
+  --approved-soft: #ecfdf3;
+  --pending: #b54708;
+  --pending-soft: #fffaeb;
+  --rejected: #b42318;
+  --rejected-soft: #fef3f2;
 
-  /* Check not run (skipped because a dependency failed, or not reached yet) */
-  --not-run: #4f5869;
-  --not-run-soft: #eceef2;
+  /* Check not run */
+  --not-run: #697586;
+  --not-run-soft: #f2f4f7;
 }
 
 /* Drop Tailwind's default palette so only the tokens above can be used. */
@@ -50,22 +58,29 @@
 }
 
 @theme inline {
-  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", monospace;
 
-  /* Classic typographic scale: 12 14 16 18 21 24 30 36 48 */
   --text-xl: 1.3125rem;
   --text-xl--line-height: 1.4;
 
   --color-page: var(--page);
   --color-ground: var(--ground);
+  --color-ground-strong: var(--ground-strong);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-nav: var(--nav);
+  --color-nav-ink: var(--nav-ink);
+  --color-nav-muted: var(--nav-muted);
+  --color-nav-line: var(--nav-line);
   --color-brand: var(--brand);
   --color-brand-ink: var(--brand-ink);
   --color-brand-soft: var(--brand-soft);
   --color-focus: var(--focus);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
 
   --color-pass: var(--pass);
   --color-pass-soft: var(--pass-soft);
@@ -83,6 +98,9 @@
 
   --color-not-run: var(--not-run);
   --color-not-run-soft: var(--not-run-soft);
+
+  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.04);
+  --shadow-sm: 0 1px 3px rgb(16 24 40 / 0.06), 0 1px 2px rgb(16 24 40 / 0.03);
 }
 
 @layer base {
@@ -91,10 +109,10 @@
   }
 
   body {
-    background-color: var(--page);
+    background-color: var(--ground);
     color: var(--ink);
     font-family: var(--font-sans);
-    font-size: 1rem;
+    font-size: 0.9375rem;
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
   }
@@ -110,31 +128,36 @@
     letter-spacing: -0.025em;
   }
 
-  .tabular {
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-@layer components {
-  /* Identifiers (GSTIN, PAN, IFSC, account numbers) set like a cheque's magnetic-ink line. */
-  .micr {
-    font-variant-numeric: tabular-nums slashed-zero;
-    letter-spacing: 0.12em;
-    font-weight: 600;
+  /* Controls get a small, consistent radius; Tailwind's reset sets 0. */
+  button,
+  input,
+  select,
+  textarea {
+    border-radius: 8px;
   }
 
-  /* Faint security-print pattern, as on cheque paper: two fine crossing line sets. */
-  .security-print {
-    background-color: var(--ground);
-    background-image:
-      repeating-linear-gradient(60deg, rgb(14 94 90 / 0.07) 0 1px, transparent 1px 9px),
-      repeating-linear-gradient(-60deg, rgb(14 94 90 / 0.05) 0 1px, transparent 1px 13px);
+  input[type="radio"],
+  input[type="checkbox"] {
+    border-radius: revert;
+  }
+
+  input,
+  select,
+  textarea {
+    transition: border-color 120ms, box-shadow 120ms;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgb(8 127 104 / 0.12);
+    outline: none;
   }
 
   :focus-visible {
-    outline: 3px solid var(--focus);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
-    border-radius: 2px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -149,18 +172,60 @@
   }
 }
 
-/* Controls get a small, consistent radius; panels use rounded-lg. Tailwind's reset sets 0. */
-@layer base {
-  button,
-  input,
-  select,
-  textarea {
-    border-radius: 6px;
+@layer components {
+  /* Primary surface: one per region of meaning, never nested. */
+  .panel {
+    background: var(--page);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow-xs);
   }
 
-  input[type='radio'],
-  input[type='checkbox'] {
-    border-radius: revert;
+  /* Identifiers (GSTIN, PAN, IFSC, account numbers, case ids). */
+  .micr {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums slashed-zero;
+    letter-spacing: 0.01em;
+  }
+
+  /* Kept for older markup: now a plain surface. */
+  .security-print {
+    background-color: var(--page);
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: var(--brand);
+    color: #fff;
+    font-weight: 600;
+    border-radius: 8px;
+    box-shadow: var(--shadow-xs), inset 0 -1px 0 rgb(0 0 0 / 0.12);
+    transition: background-color 120ms;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--brand-ink);
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: var(--page);
+    color: var(--ink);
+    font-weight: 600;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    box-shadow: var(--shadow-xs);
+    transition: background-color 120ms;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--ground);
   }
 }
 
@@ -168,7 +233,7 @@
 @keyframes decision-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -177,5 +242,5 @@
 }
 
 .decision-reveal {
-  animation: decision-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: decision-in 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }

@@ -53,41 +53,41 @@ export function EvalTab() {
         .
       </p>
 
-      <dl className="grid gap-px border border-line bg-line sm:grid-cols-3">
-        <div className="bg-page px-5 py-4">
+      <dl className="panel grid overflow-hidden sm:grid-cols-3 sm:divide-x sm:divide-line">
+        <div className="px-5 py-4">
           <dt className="font-semibold">Accuracy</dt>
-          <dd className="text-4xl font-bold tabular-nums">{pct(m.accuracy)}</dd>
+          <dd className="mt-1 text-3xl font-semibold tabular-nums">{pct(m.accuracy)}</dd>
           <dd className="text-sm text-ink-muted">
             {m.total - mismatches.length} of {m.total} decisions match the expected outcome
           </dd>
         </div>
-        <div className="border-l-8 border-rejected bg-rejected-soft px-5 py-4">
+        <div className="border-t border-line bg-rejected-soft/50 px-5 py-4 sm:border-t-0">
           <dt className="font-semibold">False rejections</dt>
-          <dd className="text-4xl font-bold tabular-nums">{pct(m.false_rejection_rate)}</dd>
+          <dd className="mt-1 text-3xl font-semibold tabular-nums">{pct(m.false_rejection_rate)}</dd>
           <dd className="text-sm">
             The costly error: a good vendor turned away. Share of vendors that should not be rejected but were.
           </dd>
         </div>
-        <div className="bg-page px-5 py-4">
+        <div className="px-5 py-4">
           <dt className="font-semibold">False approvals</dt>
-          <dd className="text-4xl font-bold tabular-nums">{pct(m.false_approval_rate)}</dd>
+          <dd className="mt-1 text-3xl font-semibold tabular-nums">{pct(m.false_approval_rate)}</dd>
           <dd className="text-sm text-ink-muted">Share of vendors that should not be approved but were.</dd>
         </div>
       </dl>
 
       <section aria-labelledby="eval-vendors">
-        <h3 id="eval-vendors" className="text-lg font-bold">
+        <h3 id="eval-vendors" className="font-semibold">
           Each vendor
         </h3>
-        <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-[36rem] text-left text-sm">
-            <thead className="border-b border-line-strong text-ink-muted">
+        <div className="panel mt-3 overflow-x-auto">
+          <table className="w-full min-w-[36rem] text-left text-sm [&_td:first-child]:pl-5 [&_td:last-child]:pr-5 [&_th:first-child]:pl-5 [&_th:last-child]:pr-5 [&_td]:py-2.5">
+            <thead className="border-b border-line bg-ground text-ink-muted">
               <tr>
-                <th className="py-2 pr-3 font-semibold">Vendor</th>
-                <th className="py-2 pr-3 font-semibold">Expected</th>
-                <th className="py-2 pr-3 font-semibold">Got</th>
-                <th className="py-2 pr-3 font-semibold">Issues raised</th>
-                <th className="py-2 text-right font-semibold">Time</th>
+                <th className="py-2.5 pr-3 font-medium first:pl-5">Vendor</th>
+                <th className="py-2.5 pr-3 font-medium first:pl-5">Expected</th>
+                <th className="py-2.5 pr-3 font-medium first:pl-5">Got</th>
+                <th className="py-2.5 pr-3 font-medium first:pl-5">Issues raised</th>
+                <th className="py-2.5 pr-5 text-right font-medium">Time</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -115,21 +115,21 @@ export function EvalTab() {
       </section>
 
       <section aria-labelledby="eval-codes">
-        <h3 id="eval-codes" className="text-lg font-bold">
+        <h3 id="eval-codes" className="font-semibold">
           Each kind of issue
         </h3>
         <p className="text-sm text-ink-muted">
           Precision: of the times we raised it, how often it was right. Recall: of the vendors that had it, how many we caught.
         </p>
-        <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-[30rem] text-left text-sm">
-            <thead className="border-b border-line-strong text-ink-muted">
+        <div className="panel mt-3 overflow-x-auto">
+          <table className="w-full min-w-[30rem] text-left text-sm [&_td:first-child]:pl-5 [&_td:last-child]:pr-5 [&_th:first-child]:pl-5 [&_th:last-child]:pr-5 [&_td]:py-2.5">
+            <thead className="border-b border-line bg-ground text-ink-muted">
               <tr>
-                <th className="py-2 pr-3 font-semibold">Issue</th>
-                <th className="py-2 pr-3 text-right font-semibold">Vendors with it</th>
-                <th className="py-2 pr-3 text-right font-semibold">Raised</th>
-                <th className="py-2 pr-3 text-right font-semibold">Precision</th>
-                <th className="py-2 text-right font-semibold">Recall</th>
+                <th className="py-2.5 pr-3 font-medium first:pl-5">Issue</th>
+                <th className="py-2.5 pr-3 text-right font-medium">Vendors with it</th>
+                <th className="py-2.5 pr-3 text-right font-medium">Raised</th>
+                <th className="py-2.5 pr-3 text-right font-medium">Precision</th>
+                <th className="py-2.5 pr-5 text-right font-medium">Recall</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">

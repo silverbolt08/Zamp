@@ -25,8 +25,8 @@ function ConnectionBadge({ state }: { state: ConnectionState }) {
   }
   const l = looks[state]
   return (
-    <p className="flex items-center gap-2 text-sm font-semibold text-ink-muted">
-      <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${l.dot}`} />
+    <p className="flex items-center gap-2 text-sm text-ink-muted">
+      <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${l.dot}`} />
       {l.label}
     </p>
   )
@@ -138,7 +138,12 @@ function RunView({ runId }: { runId: string }) {
 
   return (
     <div>
-      <IdentityStrip detail={detail} status={!finished && <ConnectionBadge state={connection} />} />
+      <IdentityStrip
+        detail={detail}
+        decision={decision}
+        staff={staffDecision}
+        status={!finished && <ConnectionBadge state={connection} />}
+      />
 
       {refreshFailed && (
         <p role="status" className="mt-4 border-l-4 border-warn bg-warn-soft px-3 py-2 text-sm font-semibold">
@@ -150,7 +155,7 @@ function RunView({ runId }: { runId: string }) {
         {announcement}
       </p>
 
-      <div className="mt-8 grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="min-w-0">
       <div>
         {canRerun || (!decision && errorEvent) ? (
@@ -203,27 +208,27 @@ function RunView({ runId }: { runId: string }) {
         </div>
       )}
 
-      <section aria-labelledby="stages-title" className="mt-10">
-        <h2 id="stages-title" className="text-xl font-bold">
+      <section aria-labelledby="stages-title" className="panel mt-6 p-5 sm:p-6">
+        <h2 id="stages-title" className="font-semibold">
           {finished ? 'What was checked' : 'What is being checked'}
         </h2>
-        <p className="text-ink-muted">Open a stage to see its checks, then open a check to see its evidence.</p>
+        <p className="text-sm text-ink-muted">Open a stage to see its checks, then open a check to see its evidence.</p>
         <StageTimeline runId={runId} stages={stages} onOpenCheck={onOpenCheck} />
       </section>
 
       {decision && (
-        <div className="mt-10">
+        <div className="panel mt-6 p-5 sm:p-6">
           <RiskBreakdown decision={decision} checks={checks} />
         </div>
       )}
 
       {detail?.messages && detail.messages.length > 0 && (
-        <div className="mt-10">
+        <div className="panel mt-6 p-5 sm:p-6">
           <MessagePanel messages={detail.messages} />
         </div>
       )}
 
-      <div className="mt-10">
+      <div className="mt-6">
         <RunLog events={events} />
       </div>
       </div>

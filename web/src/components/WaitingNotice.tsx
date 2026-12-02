@@ -29,7 +29,7 @@ export function WaitingNotice({ detail }: { detail: RunDetail }) {
   }
 
   return (
-    <section aria-labelledby="waiting-title" className="border border-pending px-5 py-4">
+    <section aria-labelledby="waiting-title" className="panel border-l-[3px] border-l-pending px-5 py-4">
       <h2 id="waiting-title" className="flex items-center gap-2 font-bold text-pending">
         <StatusIcon kind="clock" />
         {forVendor ? 'Waiting for the vendor' : 'Waiting for staff review'}
@@ -49,7 +49,7 @@ export function WaitingNotice({ detail }: { detail: RunDetail }) {
               <button
                 type="button"
                 onClick={copy}
-                className="border border-ink px-3 py-1 text-sm font-semibold hover:bg-ground"
+                className="btn-secondary px-3 py-1 text-sm"
               >
                 Copy link
               </button>
