@@ -73,7 +73,7 @@ function EvidenceDetails({ check, documents }: { check: CheckResult; documents: 
                       <dd className="flex flex-wrap items-baseline gap-x-3">
                         <Value value={e.extracted_value} />
                         {e.confidence !== null && (
-                          <span className="text-sm text-ink-muted tabular-nums">
+                          <span className="text-sm text-ink-muted">
                             read with {Math.round(e.confidence * 100)}% confidence
                           </span>
                         )}

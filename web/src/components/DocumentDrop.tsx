@@ -70,7 +70,7 @@ export function DocumentDrop({ files, onChange, serverErrors = {}, disabled, des
           setDragging(false)
           if (!disabled) add(e.dataTransfer.files)
         }}
-        className={`block cursor-pointer border-2 border-dashed px-5 py-8 text-center has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
+        className={`block cursor-pointer rounded-lg border-2 border-dashed px-5 py-8 text-center has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
           dragging ? 'border-brand bg-ground' : 'border-line-strong bg-page'
         } ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
       >

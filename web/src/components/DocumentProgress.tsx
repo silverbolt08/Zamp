@@ -53,7 +53,7 @@ function DocumentRow({ doc, stageRunning }: { doc: Doc; stageRunning: boolean })
       <span className="min-w-0">
         <span className="font-semibold break-words">{doc.filename}</span>
         <span className="text-ink-muted"> · {look.text}</span>
-        {elapsed !== null && <span className="text-ink-muted tabular-nums"> · {wholeSeconds(elapsed)} so far</span>}
+        {elapsed !== null && <span className="text-ink-muted"> · {wholeSeconds(elapsed)} so far</span>}
         {look.warning && <span className={`block text-sm font-semibold ${look.tone}`}>{look.warning}</span>}
         {doc.status === 'read' && doc.replayed && (
           <span className="mt-0.5 flex items-center gap-1 text-sm text-ink-muted">

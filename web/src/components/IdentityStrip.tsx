@@ -38,7 +38,15 @@ export function IdentityStrip({ detail, status }: { detail: RunDetail | null; st
     <header className="security-print -mx-4 border-y-2 border-ink px-4 pt-6 pb-5 sm:mx-0 sm:px-7 sm:pt-7">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
-          <h1 className="text-4xl leading-[1.1] font-bold sm:text-5xl">{detail ? name : 'Loading…'}</h1>
+          {detail ? (
+            <h1 className="text-4xl leading-[1.1] font-bold sm:text-5xl">{name}</h1>
+          ) : (
+            <>
+              <h1 className="sr-only">Loading the vendor check</h1>
+              <span aria-hidden="true" className="block h-11 w-72 max-w-full animate-pulse rounded-md bg-line/70 sm:h-12" />
+              <span aria-hidden="true" className="mt-3 block h-4 w-96 max-w-full animate-pulse rounded bg-line/60" />
+            </>
+          )}
           {detail && (
             <p className="mt-2 text-ink-muted">
               {legal && legal !== name ? `${legal}. ` : ''}

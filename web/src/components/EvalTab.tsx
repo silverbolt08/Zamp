@@ -105,7 +105,7 @@ export function EvalTab() {
                       )}
                     </td>
                     <td className="py-2 pr-3 font-mono text-xs break-words">{r.got_codes.join(', ') || '—'}</td>
-                    <td className="py-2 text-right tabular-nums">{r.seconds.toFixed(1)} s</td>
+                    <td className="py-2 text-right">{r.seconds.toFixed(1)} s</td>
                   </tr>
                 )
               })}

@@ -36,6 +36,8 @@ interface FieldDef {
   required?: boolean
   type?: string
   inputMode?: 'numeric' | 'tel' | 'email' | 'text'
+  /** Short field: shares a row with its neighbour on wide screens. */
+  half?: boolean
 }
 interface SectionDef {
   title: string
@@ -63,12 +65,12 @@ function sectionsFor(country: Country): SectionDef[] {
       fields: india
         ? [
             {
-              name: 'pan',
+              name: 'pan', half: true,
               label: 'PAN (Permanent Account Number)',
               hint: '10 characters, for example ABCDE1234F.',
               required: true,
             },
-            { name: 'gstin', label: 'GSTIN (GST registration number)', hint: '15 characters.', required: true },
+            { name: 'gstin', half: true, label: 'GSTIN (GST registration number)', hint: '15 characters.', required: true },
           ]
         : [
             {
@@ -89,8 +91,8 @@ function sectionsFor(country: Country): SectionDef[] {
               hint: 'Exactly as printed on the cancelled cheque.',
               required: true,
             },
-            { name: 'bank_account', label: 'Bank account number', required: true, inputMode: 'numeric' },
-            { name: 'ifsc', label: 'IFSC (bank branch code)', hint: '11 characters.', required: true },
+            { name: 'bank_account', half: true, label: 'Bank account number', hint: 'Digits only.', required: true, inputMode: 'numeric' },
+            { name: 'ifsc', half: true, label: 'IFSC (bank branch code)', hint: '11 characters.', required: true },
           ]
         : [
             {
@@ -106,8 +108,8 @@ function sectionsFor(country: Country): SectionDef[] {
       title: 'Contact & address',
       fields: [
         { name: 'address', label: 'Registered address', required: true },
-        { name: 'pincode', label: india ? 'PIN code' : 'Postal code', required: true },
-        { name: 'phone', label: 'Phone number', required: true, type: 'tel', inputMode: 'tel' },
+        { name: 'pincode', half: true, label: india ? 'PIN code' : 'Postal code', required: true },
+        { name: 'phone', half: true, label: 'Phone number', required: true, type: 'tel', inputMode: 'tel' },
         { name: 'email', label: 'Email address', required: true, type: 'email', inputMode: 'email' },
         {
           name: 'signatory_name',
@@ -143,8 +145,37 @@ function FormSection({ title, children }: { title: string; children: ReactNode }
   return (
     <fieldset className="border-t border-line pt-7 md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-x-10">
       <legend className="mb-4 text-lg font-bold md:float-left md:mb-0 md:w-52">{title}</legend>
-      <div className="max-w-xl space-y-5 md:col-start-2">{children}</div>
+      <div className="grid max-w-2xl gap-x-5 gap-y-5 sm:grid-cols-2 md:col-start-2">{children}</div>
     </fieldset>
+  )
+}
+
+const OUTCOMES: { label: string; rule: string; tone: string }[] = [
+  { label: 'Approved', rule: 'Every check passed.', tone: 'bg-approved' },
+  { label: 'Waiting for vendor', rule: 'Something only the vendor can fix. They get a secure link.', tone: 'bg-pending' },
+  { label: 'Waiting for staff', rule: 'Anything uncertain goes to a person, never to a rejection.', tone: 'bg-pending' },
+  { label: 'Rejected', rule: 'A hard fail: a cancelled GSTIN, a watchlist hit, a link to a rejected vendor.', tone: 'bg-rejected' },
+]
+
+/** The four outcomes and the rule behind each: what a first-time reader needs to know. */
+function OutcomeKey() {
+  return (
+    <section aria-labelledby="outcomes-title" className="rounded-lg border border-line p-5">
+      <h2 id="outcomes-title" className="font-bold">
+        How a vendor is decided
+      </h2>
+      <ol className="mt-3 space-y-3">
+        {OUTCOMES.map((o) => (
+          <li key={o.label} className="grid grid-cols-[0.75rem_minmax(0,1fr)] gap-x-3">
+            <span aria-hidden="true" className={`mt-1.5 size-2.5 rounded-full ${o.tone}`} />
+            <span className="text-sm">
+              <span className="font-semibold">{o.label}.</span> <span className="text-ink-muted">{o.rule}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-4 border-t border-line pt-3 text-sm text-ink-muted">Checked in this order; the first that applies wins.</p>
+    </section>
   )
 }
 
@@ -323,10 +354,13 @@ export function SubmitPage() {
 
   return (
     <div className="max-w-5xl">
-      <PageHeading title="Check a new vendor">
-        The vendor's documents are read, then every detail is checked against the GST registry, the
-        watchlists and every vendor seen before. Most checks finish in seconds.
-      </PageHeading>
+      <div className="grid items-start gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <PageHeading title="Check a new vendor">
+          The vendor's documents are read, then every detail is checked against the GST registry, the
+          watchlists and every vendor seen before. Most checks finish in seconds.
+        </PageHeading>
+        <OutcomeKey />
+      </div>
 
       <div className="mt-10">
         <DemoPanel locked={submitting} onBusy={setDemoStarting} />
@@ -366,7 +400,7 @@ export function SubmitPage() {
               const errId = `${id}-err`
               const err = fieldErrors[f.name]
               return (
-                <div key={f.name}>
+                <div key={f.name} className={f.half ? '' : 'sm:col-span-2'}>
                   <label htmlFor={id} className="block font-semibold">
                     {f.label} {f.required && <span aria-hidden="true">*</span>}
                   </label>

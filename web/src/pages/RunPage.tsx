@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ApiError, api } from '../api/client'
 import type { CheckResult, HumanDecision, RunDetail } from '../api/types'
 import { DecisionBanner } from '../components/DecisionBanner'
+import { CaseRail } from '../components/CaseRail'
 import { EvidencePanel } from '../components/EvidencePanel'
 import { IdentityStrip } from '../components/IdentityStrip'
 import { MessagePanel } from '../components/MessagePanel'
@@ -136,7 +137,7 @@ function RunView({ runId }: { runId: string }) {
   }
 
   return (
-    <div className="max-w-5xl">
+    <div>
       <IdentityStrip detail={detail} status={!finished && <ConnectionBadge state={connection} />} />
 
       {refreshFailed && (
@@ -149,9 +150,11 @@ function RunView({ runId }: { runId: string }) {
         {announcement}
       </p>
 
-      <div className="mt-8">
+      <div className="mt-8 grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <div className="min-w-0">
+      <div>
         {canRerun || (!decision && errorEvent) ? (
-          <section className="border-l-8 border-fail bg-fail-soft px-5 py-4">
+          <section className="rounded-lg border border-fail/40 border-l-8 border-l-fail bg-page px-5 py-4">
             <h2 className="text-xl font-bold text-fail">
               {detail?.status === 'INTERRUPTED' ? 'Interrupted' : 'Stopped by an error'}
             </h2>
@@ -162,7 +165,7 @@ function RunView({ runId }: { runId: string }) {
                   type="button"
                   onClick={rerun}
                   disabled={rerunState === 'starting'}
-                  className="bg-ink px-4 py-2 font-semibold text-page hover:opacity-90 disabled:opacity-60"
+                  className="bg-brand px-4 py-2 font-semibold text-page hover:bg-brand-ink disabled:opacity-60"
                 >
                   {rerunState === 'starting' ? 'Starting…' : 'Re-run this check'}
                 </button>
@@ -177,7 +180,7 @@ function RunView({ runId }: { runId: string }) {
         ) : decision ? (
           <DecisionBanner decision={decision} checks={checks} onOpenCheck={onOpenCheck} staff={staffDecision} />
         ) : (
-          <section className="border border-dashed border-line-strong px-5 py-4">
+          <section className="rounded-lg border border-dashed border-line-strong px-5 py-4">
             <h2 className="font-bold">{finished ? 'No decision was made' : 'Checking in progress'}</h2>
             <p className="text-ink-muted">
               {finished
@@ -222,6 +225,12 @@ function RunView({ runId }: { runId: string }) {
 
       <div className="mt-10">
         <RunLog events={events} />
+      </div>
+      </div>
+
+      <div className="lg:row-start-1 lg:col-start-2">
+        <CaseRail detail={detail} decision={decision} />
+      </div>
       </div>
 
       <EvidencePanel

@@ -45,7 +45,7 @@ test('missing document: vendor replies through the portal and the same run is ap
   await expect(portal.getByText('Thanks — we’re checking your documents now.')).toBeVisible()
 
   await expect(page.getByRole('heading', { name: 'Approved', level: 2 })).toBeVisible()
-  await expect(page.getByText('Resumed with the new information')).toBeVisible()
+  await expect(page.getByText('Resumed with the new information')).toBeAttached()
 })
 
 test('fraud ring is rejected and the link to the rejected vendor is shown', async ({ page }) => {

@@ -93,10 +93,10 @@ function StageItem({
         <span className={`text-lg font-bold ${muted ? 'text-ink-muted' : 'text-ink'}`}>{label}</span>
         <span className={`text-sm font-semibold ${l.text}`}>{l.label}</span>
         {elapsed !== null && (
-          <span className="text-sm text-ink-muted tabular-nums">{wholeSeconds(elapsed)} so far</span>
+          <span className="text-sm text-ink-muted">{wholeSeconds(elapsed)} so far</span>
         )}
         {view.durationMs !== null && (
-          <span className="text-sm text-ink-muted tabular-nums">{formatDuration(view.durationMs)}</span>
+          <span className="text-sm text-ink-muted">{formatDuration(view.durationMs)}</span>
         )}
       </span>
       {summary && <span className="mt-0.5 block text-ink-muted">{summary}</span>}

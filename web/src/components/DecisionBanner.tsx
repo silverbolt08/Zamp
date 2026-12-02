@@ -16,28 +16,28 @@ const LOOKS: Record<Decision['status'], Look> = {
     icon: 'pass',
     title: 'Approved',
     lead: 'Every check passed.',
-    box: 'border-l-8 border-approved bg-approved-soft',
+    box: 'border-t-[6px] border-t-approved',
     ink: 'text-approved',
   },
   PENDING_VENDOR: {
     icon: 'clock',
     title: 'Pending: awaiting the vendor',
     lead: 'The vendor needs to fix:',
-    box: 'border-l-8 border-pending bg-pending-soft',
+    box: 'border-t-[6px] border-t-pending',
     ink: 'text-pending',
   },
   PENDING_STAFF: {
     icon: 'clock',
     title: 'Pending: awaiting staff review',
     lead: 'A member of staff needs to look at:',
-    box: 'border-2 border-l-8 border-pending bg-pending-soft',
+    box: 'border-t-[6px] border-t-pending',
     ink: 'text-pending',
   },
   REJECTED: {
     icon: 'fail',
     title: 'Rejected',
     lead: 'Rejected because:',
-    box: 'border-l-8 border-rejected bg-rejected-soft',
+    box: 'border-t-[6px] border-t-rejected',
     ink: 'text-rejected',
   },
 }
@@ -61,14 +61,17 @@ export function DecisionBanner({
     : l.title
   const lead = staff ? 'The rules sent this run to staff review because:' : l.lead
   return (
-    <section aria-labelledby="decision-title" className={`px-5 py-5 sm:px-6 ${l.box}`}>
+    <section
+      aria-labelledby="decision-title"
+      className={`decision-reveal rounded-lg border border-line bg-page px-5 py-6 sm:px-7 ${l.box}`}
+    >
       <div className="flex items-start gap-4">
         <span className={`mt-0.5 flex size-12 shrink-0 items-center justify-center rounded-full border-[3px] border-current bg-page ${l.ink}`}>
           <StatusIcon kind={l.icon} className="size-7" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-ink-muted">Decision</p>
-          <h2 id="decision-title" className={`text-3xl font-extrabold ${l.ink}`}>
+          <h2 id="decision-title" className={`text-3xl leading-tight font-bold sm:text-4xl ${l.ink}`}>
             {title}
           </h2>
           {staff && (
@@ -105,7 +108,7 @@ export function DecisionBanner({
             </ul>
           )}
         </div>
-        <p className="hidden shrink-0 text-right sm:block">
+        <p className="hidden shrink-0 text-right sm:block lg:hidden">
           <span className="block text-sm font-semibold text-ink-muted">Risk score</span>
           <span className="block text-3xl font-bold tabular-nums">{decision.risk_score}</span>
         </p>
