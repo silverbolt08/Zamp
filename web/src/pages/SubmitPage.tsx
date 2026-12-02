@@ -11,6 +11,16 @@ interface Scenario {
   description: string
 }
 
+// What each prepared case should come to, so the outcome can be checked at a glance.
+const EXPECTED: Record<string, { label: string; tone: string }> = {
+  HP: { label: 'Approved', tone: 'bg-approved' },
+  E1: { label: 'Rejected', tone: 'bg-rejected' },
+  E2A: { label: 'Approved', tone: 'bg-approved' },
+  E2B: { label: 'Waiting for vendor', tone: 'bg-pending' },
+  E3: { label: 'Waiting for vendor', tone: 'bg-pending' },
+  E4: { label: 'Rejected', tone: 'bg-rejected' },
+}
+
 type Country = 'IN' | 'DE' | 'FR' | 'NL'
 const COUNTRIES: { code: Country; label: string }[] = [
   { code: 'IN', label: 'India' },
@@ -128,11 +138,12 @@ function errorText(err: unknown): string {
   return 'Could not reach the server. Check that the backend is running and try again.'
 }
 
+/** A form section: its title in a left column on wide screens, its fields on the right. */
 function FormSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="border-t border-line pt-6">
-      <legend className="float-left mb-4 w-full text-xl font-bold">{title}</legend>
-      <div className="clear-both max-w-xl space-y-5">{children}</div>
+    <fieldset className="border-t border-line pt-7 md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-x-10">
+      <legend className="mb-4 text-lg font-bold md:float-left md:mb-0 md:w-52">{title}</legend>
+      <div className="max-w-xl space-y-5 md:col-start-2">{children}</div>
     </fieldset>
   )
 }
@@ -173,14 +184,13 @@ function DemoPanel({ locked, onBusy }: { locked: boolean; onBusy: (busy: boolean
   }
 
   return (
-    <section aria-labelledby="demo-heading" className="border border-line-strong bg-ground p-5 sm:p-6">
-      <h2 id="demo-heading" className="text-xl font-bold">
-        Run a prepared demo scenario
-      </h2>
-      <p className="mt-1 text-ink-muted">
-        Each scenario is a sample vendor with its documents already attached. Running one starts a
-        check straight away.
-      </p>
+    <section aria-labelledby="demo-heading" className="security-print border-y-2 border-ink px-4 py-6 sm:px-7 sm:py-8">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
+        <h2 id="demo-heading" className="text-2xl font-bold">
+          Prepared cases
+        </h2>
+        <p className="text-ink-muted">Sample vendors with their documents attached. Each check takes about ten seconds.</p>
+      </div>
 
       {loadError && (
         <p role="alert" className="mt-4 font-semibold text-fail">
@@ -190,28 +200,33 @@ function DemoPanel({ locked, onBusy }: { locked: boolean; onBusy: (busy: boolean
       {!scenarios && !loadError && <p className="mt-4 text-ink-muted">Loading scenarios…</p>}
 
       {scenarios && (
-        <ul
-          className="mt-4 divide-y divide-line border-y border-line bg-page"
-          aria-label="Demo scenarios"
-        >
+        <ul className="mt-6 divide-y divide-line border border-line bg-page" aria-label="Demo scenarios">
           {scenarios.map((s) => {
+            const exp = EXPECTED[s.id]
             return (
               <li
                 key={s.id}
-                className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
+                className="grid grid-cols-[3.25rem_minmax(0,1fr)] items-start gap-x-4 gap-y-3 px-4 py-4 sm:grid-cols-[3.75rem_minmax(0,1fr)_auto] sm:items-center sm:px-5"
               >
-                <div className="min-w-0 flex-1 basis-64">
+                <span className="micr pt-0.5 text-brand-ink sm:pt-0">{s.id}</span>
+                <div className="min-w-0">
                   <span className="block font-semibold">{s.title}</span>
-                  <span className="block text-sm text-ink-muted">{s.description}</span>
+                  <span className="mt-0.5 block text-sm text-ink-muted">{s.description}</span>
+                  {exp && (
+                    <span className="mt-2 flex items-center gap-2 text-sm font-semibold">
+                      <span aria-hidden="true" className={`size-2 rounded-full ${exp.tone}`} />
+                      Should end: {exp.label}
+                    </span>
+                  )}
                 </div>
                 <button
                   type="button"
                   disabled={busy !== null || locked}
                   onClick={() => run(s.id)}
-                  aria-label={`${busy === s.id ? "Starting" : "Run"} scenario: ${s.title}`}
-                  className="border border-brand bg-page px-4 py-1.5 font-semibold text-brand hover:bg-ground disabled:cursor-not-allowed disabled:opacity-60"
+                  aria-label={`${busy === s.id ? 'Starting' : 'Run'} scenario: ${s.title}`}
+                  className="col-start-2 justify-self-start bg-brand px-5 py-2 font-semibold text-page hover:bg-brand-ink disabled:cursor-not-allowed disabled:opacity-60 sm:col-start-3"
                 >
-                  {busy === s.id ? 'Starting…' : 'Run'}
+                  {busy === s.id ? 'Starting…' : 'Run check'}
                 </button>
               </li>
             )
@@ -307,21 +322,21 @@ export function SubmitPage() {
   }
 
   return (
-    <div className="max-w-3xl">
-      <PageHeading title="Submit a vendor">
-        Enter the vendor's details and attach their registration documents. The documents are read,
-        and every claim is checked against the onboarding rules.
+    <div className="max-w-5xl">
+      <PageHeading title="Check a new vendor">
+        The vendor's documents are read, then every detail is checked against the GST registry, the
+        watchlists and every vendor seen before. Most checks finish in seconds.
       </PageHeading>
 
-      <div className="mt-8">
+      <div className="mt-10">
         <DemoPanel locked={submitting} onBusy={setDemoStarting} />
       </div>
 
-      <h2 className="mt-12 text-2xl font-bold">Or submit a real vendor</h2>
+      <h2 className="mt-14 text-2xl font-bold">Check your own vendor</h2>
       <p className="mt-1 text-ink-muted">Fields marked * are required.</p>
 
       <form onSubmit={onSubmit} noValidate className="mt-6 space-y-8">
-        <div>
+        <div className="md:pl-[15.5rem]">
           <label htmlFor={countryId} className="block font-semibold">
             Country of registration <span aria-hidden="true">*</span>
           </label>
@@ -372,7 +387,7 @@ export function SubmitPage() {
                     onChange={(e) => setValue(f.name, e.target.value)}
                     aria-invalid={err ? true : undefined}
                     aria-describedby={[f.hint ? hintId : '', err ? errId : ''].filter(Boolean).join(' ') || undefined}
-                    className={`mt-1 w-full border bg-page px-3 py-2 ${err ? 'border-2 border-fail' : 'border-line-strong'}`}
+                    className={`mt-1.5 w-full border bg-page px-3 py-2.5 focus:border-brand ${err ? 'border-2 border-fail' : 'border-line-strong'}`}
                   />
                   {err && (
                     <p id={errId} className="mt-1 flex gap-2 text-sm font-semibold text-fail">
@@ -386,9 +401,10 @@ export function SubmitPage() {
           </FormSection>
         ))}
 
-        <fieldset className="border-t border-line pt-6">
-          <legend className="float-left mb-1 w-full text-xl font-bold">Documents</legend>
-          <p className="clear-both mb-4 text-ink-muted">
+        <fieldset className="border-t border-line pt-7 md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-x-10">
+          <legend className="mb-4 text-lg font-bold md:float-left md:mb-0 md:w-52">Documents</legend>
+          <div className="md:col-start-2">
+          <p className="mb-4 text-ink-muted">
             For example the registration certificate, PAN or tax card, a cancelled cheque or bank
             letter, and a recent utility bill.
           </p>
@@ -399,9 +415,10 @@ export function SubmitPage() {
             disabled={locked}
             describedBy={submitError ? submitErrId : undefined}
           />
+          </div>
         </fieldset>
 
-        <div className="border-t border-line pt-6">
+        <div className="border-t-2 border-ink pt-6 md:pl-[15.5rem]">
           <p
             id={submitErrId}
             role="alert"
@@ -420,9 +437,9 @@ export function SubmitPage() {
             type="submit"
             disabled={locked}
             aria-describedby={submitError ? submitErrId : undefined}
-            className="bg-brand px-6 py-2.5 font-bold text-page hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="bg-brand px-7 py-3 text-lg font-bold text-page hover:bg-brand-ink disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {submitting ? 'Submitting…' : 'Submit for checking'}
+            {submitting ? 'Starting the check…' : 'Run the check'}
           </button>
         </div>
       </form>

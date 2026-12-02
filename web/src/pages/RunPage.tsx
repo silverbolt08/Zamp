@@ -4,6 +4,7 @@ import { ApiError, api } from '../api/client'
 import type { CheckResult, HumanDecision, RunDetail } from '../api/types'
 import { DecisionBanner } from '../components/DecisionBanner'
 import { EvidencePanel } from '../components/EvidencePanel'
+import { IdentityStrip } from '../components/IdentityStrip'
 import { MessagePanel } from '../components/MessagePanel'
 import { RiskBreakdown } from '../components/RiskBreakdown'
 import { RunLog } from '../components/RunLog'
@@ -13,7 +14,6 @@ import { WaitingNotice } from '../components/WaitingNotice'
 import type { ConnectionState } from '../hooks/useRunEvents'
 import { useRunEvents } from '../hooks/useRunEvents'
 import { describeEvent } from '../lib/runEventText'
-import { formatDateTime } from '../lib/runText'
 
 function ConnectionBadge({ state }: { state: ConnectionState }) {
   const looks: Record<ConnectionState, { label: string; dot: string }> = {
@@ -135,26 +135,9 @@ function RunView({ runId }: { runId: string }) {
     )
   }
 
-  const sub = detail?.submission ?? {}
-  const name = String(sub.company_name || sub.legal_name || 'Vendor check')
-
   return (
-    <div className="max-w-4xl">
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-ink-muted">Vendor check</p>
-          <h1 className="text-3xl font-bold">{detail ? name : 'Loading…'}</h1>
-          {detail && (
-            <p className="mt-1 text-ink-muted">
-              {typeof sub.legal_name === 'string' && sub.legal_name !== name && <>{sub.legal_name} · </>}
-              Submitted {formatDateTime(detail.created_at)} · {detail.documents.length}{' '}
-              {detail.documents.length === 1 ? 'document' : 'documents'}
-              {detail.scenario_id && <> · Demo scenario {detail.scenario_id}</>}
-            </p>
-          )}
-        </div>
-        {!finished && <ConnectionBadge state={connection} />}
-      </div>
+    <div className="max-w-5xl">
+      <IdentityStrip detail={detail} status={!finished && <ConnectionBadge state={connection} />} />
 
       {refreshFailed && (
         <p role="status" className="mt-4 border-l-4 border-warn bg-warn-soft px-3 py-2 text-sm font-semibold">

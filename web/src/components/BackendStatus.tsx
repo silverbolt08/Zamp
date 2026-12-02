@@ -22,9 +22,10 @@ function describe(state: State): { label: string; tone: Tone } {
 }
 
 const DOT: Record<Tone, string> = {
-  ok: 'bg-pass',
-  warn: 'bg-warn',
-  fail: 'bg-fail',
+  // On the ink top bar: light tints; the label carries the meaning.
+  ok: 'bg-brand-soft',
+  warn: 'bg-warn-soft',
+  fail: 'bg-fail-soft',
   idle: 'bg-line-strong',
 }
 
@@ -60,7 +61,7 @@ export function BackendStatus() {
 
   const { label, tone } = describe(state)
   return (
-    <p role="status" aria-live="polite" className="flex items-center gap-2 py-4 text-sm text-ink-muted">
+    <p role="status" aria-live="polite" className="flex items-center gap-2 py-3 text-sm whitespace-nowrap text-page/80 sm:py-4">
       <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${DOT[tone]}`} />
       {label}
     </p>

@@ -38,20 +38,20 @@ function StatusLabel({ status }: { status: RunStatus }) {
 
 function Counts({ summary }: { summary: DashboardSummary }) {
   const c = summary.counts
-  const items: [string, number][] = [
-    ['Approved', c.APPROVED],
-    ['Awaiting vendor', c.PENDING_VENDOR],
-    ['Awaiting staff', c.PENDING_STAFF],
-    ['Rejected', c.REJECTED],
-    ['Checking now', c.RUNNING],
-    ['Errors', c.ERROR],
+  const items: [string, number, string][] = [
+    ['Approved', c.APPROVED, 'border-approved'],
+    ['Awaiting vendor', c.PENDING_VENDOR, 'border-pending'],
+    ['Awaiting staff', c.PENDING_STAFF, 'border-pending'],
+    ['Rejected', c.REJECTED, 'border-rejected'],
+    ['Checking now', c.RUNNING, 'border-line-strong'],
+    ['Errors', c.ERROR, 'border-fail'],
   ]
   return (
-    <dl className="grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
-      {items.map(([label, n]) => (
-        <div key={label} className="bg-page px-4 py-3">
-          <dt className="text-sm text-ink-muted">{label}</dt>
-          <dd className="text-2xl font-bold tabular-nums">{n}</dd>
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-6 border-y-2 border-ink py-6 sm:grid-cols-3 lg:grid-cols-6">
+      {items.map(([label, n, tone]) => (
+        <div key={label} className={`flex flex-col-reverse border-l-4 pl-3 ${tone}`}>
+          <dt className="mt-2 text-sm text-ink-muted">{label}</dt>
+          <dd className="text-4xl leading-none font-bold tabular-nums">{n}</dd>
         </div>
       ))}
     </dl>
@@ -244,7 +244,7 @@ export function DashboardPage() {
   return (
     <div className="max-w-5xl">
       <PageHeading title="Dashboard">Every vendor check, what is waiting on whom, and how well the checks do on known cases.</PageHeading>
-      <div role="tablist" aria-label="Dashboard sections" onKeyDown={onKey} className="mt-8 flex gap-1 overflow-x-auto border-b border-line-strong">
+      <div role="tablist" aria-label="Dashboard sections" onKeyDown={onKey} className="mt-10 flex flex-wrap gap-x-1 border-b border-line-strong">
         {TABS.map((t) => (
           <button
             key={t.id}

@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. Direction: a well-kept public register, not an analytics dashboard
- * (see DECISIONS.md). Colours live here as custom properties and are exposed to Tailwind
+ * Design tokens. Direction: a due-diligence file for Indian vendor onboarding. The material it
+ * borrows from is the cheque: security-printed teal, Prussian ink, identifiers set like the
+ * magnetic-ink line (see DECISIONS.md). Colours live here as custom properties and are exposed to Tailwind
  * below, so `bg-page`, `text-ink`, `text-pass`, `bg-pass-soft` and so on are the only
  * colour utilities available. Every fg/soft pair is WCAG AA (>= 4.5:1) as text on its soft
  * background and on white. Status colour is never the only signal: always pair it with an
@@ -11,13 +12,15 @@
 :root {
   /* Surfaces and ink */
   --page: #ffffff;
-  --ground: #f4f5f7;
-  --ink: #172033;
-  --ink-muted: #4f5869;
-  --line: #d5d9e0;
-  --line-strong: #8c94a3;
-  --brand: #22408c;
-  --focus: #22408c;
+  --ground: #eef3f2; /* cheque paper */
+  --ink: #14233b; /* Prussian ink */
+  --ink-muted: #4a5868;
+  --line: #c9d4d2;
+  --line-strong: #7f8f8d;
+  --brand: #0e5e5a; /* security-print teal */
+  --brand-ink: #0a4744;
+  --brand-soft: #dcebe8;
+  --focus: #0e5e5a;
 
   /* Check status: pass / warn / fail */
   --pass: #1d6b3c;
@@ -47,7 +50,7 @@
 }
 
 @theme inline {
-  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
 
   /* Classic typographic scale: 12 14 16 18 21 24 30 36 48 */
   --text-xl: 1.3125rem;
@@ -60,6 +63,8 @@
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
   --color-focus: var(--focus);
 
   --color-pass: var(--pass);
@@ -97,8 +102,33 @@
   h1,
   h2,
   h3 {
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
     text-wrap: balance;
+  }
+
+  h1 {
+    letter-spacing: -0.025em;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* Identifiers (GSTIN, PAN, IFSC, account numbers) set like a cheque's magnetic-ink line. */
+  .micr {
+    font-variant-numeric: tabular-nums slashed-zero;
+    letter-spacing: 0.12em;
+    font-weight: 600;
+  }
+
+  /* Faint security-print pattern, as on cheque paper: two fine crossing line sets. */
+  .security-print {
+    background-color: var(--ground);
+    background-image:
+      repeating-linear-gradient(60deg, rgb(14 94 90 / 0.07) 0 1px, transparent 1px 9px),
+      repeating-linear-gradient(-60deg, rgb(14 94 90 / 0.05) 0 1px, transparent 1px 13px);
   }
 
   :focus-visible {
