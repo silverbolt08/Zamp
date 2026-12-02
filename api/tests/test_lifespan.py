@@ -26,6 +26,7 @@ def test_app_starts_and_reports_down_when_backends_unreachable(fresh_backends):
     fresh_backends.setenv("DATABASE_URL", "postgresql://u:p@127.0.0.1:1/x")
     fresh_backends.setenv("NEO4J_URI", "bolt://127.0.0.1:1")
     fresh_backends.setattr(main, "STARTUP_TIMEOUT_S", 0.5)
+    fresh_backends.setattr(main, "STARTUP_RETRY_S", 0)
     with TestClient(main.create_app()) as client:
         resp = client.get("/api/health")
         assert resp.status_code == 200
@@ -54,3 +55,22 @@ def test_lifespan_sets_up_live_stack(fresh_backends):
         assert state.pool is not None
         assert state.checkpointer is not None
         assert state.driver is not None
+
+
+def test_startup_retries_postgres_until_it_answers(fresh_backends):
+    """A database that refuses the first attempts (a cloud database still waking) is retried."""
+    calls = {"n": 0}
+    real_open = pool_mod.AsyncConnectionPool.open
+
+    async def flaky_open(self, *a, **kw):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise OSError("database not ready")
+        return await real_open(self, *a, **kw)
+
+    fresh_backends.setattr(pool_mod.AsyncConnectionPool, "open", flaky_open)
+    fresh_backends.setattr(main, "STARTUP_RETRY_S", 30)
+    with TestClient(main.create_app()) as client:
+        assert client.app.state.pool is not None
+        assert client.get("/api/health").json()["postgres"] == "ok"
+    assert calls["n"] >= 2

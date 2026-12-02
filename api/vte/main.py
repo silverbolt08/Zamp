@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -35,6 +36,9 @@ for _name in ("uvicorn.access", "uvicorn.error"):
     logging.getLogger(_name).addFilter(TokenLogFilter())
 
 STARTUP_TIMEOUT_S = 5
+# A fresh cloud database (or its private network) can take a while to accept connections when
+# the container starts. Keep trying for this long, with back-off, before giving up.
+STARTUP_RETRY_S = float(os.environ.get("STARTUP_RETRY_S", "90"))
 SEED_TIMEOUT_S = 30
 
 
@@ -47,31 +51,44 @@ async def _safely(label: str, coro) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup failures are not retried in-process: restart the api once the database is up.
+    # Postgres is retried with back-off for STARTUP_RETRY_S (a cloud database may still be waking).
     # On failure the backend's app.state attribute stays None and its (closed) module-level
     # pool/driver stays in place, so health keeps reporting "down" truthfully.
     app.state.pool = None
     app.state.checkpointer_pool = None
     app.state.checkpointer = None
     app.state.driver = None
-    pool = get_pool()
-    cp_pool = None
-    try:
-        await pool.open(wait=True, timeout=STARTUP_TIMEOUT_S)
-        await apply_schema(pool)
-        cp_pool = make_checkpointer_pool()
-        await cp_pool.open(wait=True, timeout=STARTUP_TIMEOUT_S)
-        saver = AsyncPostgresSaver(cp_pool)
-        await saver.setup()
-        app.state.pool, app.state.checkpointer_pool, app.state.checkpointer = pool, cp_pool, saver
-        runner.configure(build_graph(saver))
-        if getattr(app.state, "recover", True):
-            await runner.recover_interrupted()
-    except Exception:
-        log.exception("Postgres unavailable at startup; continuing (health will report down)")
-        await _safely("close pool", pool.close())
-        if cp_pool is not None:
-            await _safely("close checkpointer pool", cp_pool.close())
+    if not get_settings().database_url.strip():
+        log.error("DATABASE_URL is empty: set it to the database's connection URL "
+                  "(on Railway, a reference to the Postgres service's DATABASE_URL)")
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + STARTUP_RETRY_S
+    delay = 1.0
+    while True:
+        pool = get_pool()
+        cp_pool = None
+        try:
+            await pool.open(wait=True, timeout=STARTUP_TIMEOUT_S)
+            await apply_schema(pool)
+            cp_pool = make_checkpointer_pool()
+            await cp_pool.open(wait=True, timeout=STARTUP_TIMEOUT_S)
+            saver = AsyncPostgresSaver(cp_pool)
+            await saver.setup()
+            app.state.pool, app.state.checkpointer_pool, app.state.checkpointer = pool, cp_pool, saver
+            runner.configure(build_graph(saver))
+            if getattr(app.state, "recover", True):
+                await runner.recover_interrupted()
+            break
+        except Exception:
+            await _safely("close pool", close_pool())
+            if cp_pool is not None:
+                await _safely("close checkpointer pool", cp_pool.close())
+            if loop.time() + delay >= deadline:
+                log.exception("Postgres unavailable at startup; continuing (health will report down)")
+                break
+            log.warning("Postgres not reachable yet; retrying in %.0f s", delay, exc_info=True)
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, 10.0)
     driver = get_driver()
     try:
         async with asyncio.timeout(STARTUP_TIMEOUT_S):
