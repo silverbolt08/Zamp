@@ -39,7 +39,7 @@ test('missing document: vendor replies through the portal and the same run is ap
 
   const portal = await context.newPage()
   await portal.goto(link!)
-  await expect(portal.getByRole('heading', { name: 'A few things to finish your onboarding' })).toBeVisible()
+  await expect(portal.getByRole('heading', { name: /to finish your onboarding/ })).toBeVisible()
   await portal.locator('input[type=file]').first().setInputFiles(E3_REPLY)
   await portal.getByRole('button', { name: 'Send to us' }).click()
   await expect(portal.getByText('Thanks — we’re checking your documents now.')).toBeVisible()

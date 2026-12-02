@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import type { DashboardSummary, RunStatus, RunSummary } from '../api/types'
 import { EvalTab } from '../components/EvalTab'
@@ -14,15 +14,15 @@ const TABS = [
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
-const STATUS: Partial<Record<RunStatus, { label: string; tone: string }>> = {
-  APPROVED: { label: 'Approved', tone: 'text-approved' },
-  PENDING_VENDOR: { label: 'Awaiting vendor', tone: 'text-pending' },
-  PENDING_STAFF: { label: 'Awaiting staff', tone: 'text-pending' },
-  REJECTED: { label: 'Rejected', tone: 'text-rejected' },
-  RUNNING: { label: 'Checking', tone: 'text-ink' },
-  QUEUED: { label: 'Queued', tone: 'text-ink' },
-  ERROR: { label: 'Error', tone: 'text-fail' },
-  INTERRUPTED: { label: 'Interrupted', tone: 'text-fail' },
+const STATUS: Partial<Record<RunStatus, { label: string; dot: string; pill: string }>> = {
+  APPROVED: { label: 'Approved', dot: 'bg-approved', pill: 'bg-approved-soft text-approved' },
+  PENDING_VENDOR: { label: 'Awaiting vendor', dot: 'bg-pending', pill: 'bg-pending-soft text-pending' },
+  PENDING_STAFF: { label: 'Awaiting staff', dot: 'bg-pending', pill: 'bg-pending-soft text-pending' },
+  REJECTED: { label: 'Rejected', dot: 'bg-rejected', pill: 'bg-rejected-soft text-rejected' },
+  RUNNING: { label: 'Checking', dot: 'bg-brand', pill: 'bg-brand-soft text-brand-ink' },
+  QUEUED: { label: 'Queued', dot: 'bg-line-strong', pill: 'bg-ground text-ink' },
+  ERROR: { label: 'Error', dot: 'bg-fail', pill: 'bg-fail-soft text-fail' },
+  INTERRUPTED: { label: 'Interrupted', dot: 'bg-fail', pill: 'bg-fail-soft text-fail' },
 }
 
 function waitText(hours: number): string {
@@ -31,34 +31,91 @@ function waitText(hours: number): string {
   return `${Math.round(hours / 24)} days`
 }
 
-function StatusLabel({ status }: { status: RunStatus }) {
-  const s = STATUS[status] ?? { label: status, tone: '' }
-  return <span className={`font-semibold ${s.tone}`}>{s.label}</span>
+function ago(iso: string): string {
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+  if (mins < 1) return 'just now'
+  if (mins < 60) return `${mins} min ago`
+  if (mins < 48 * 60) return `${Math.round(mins / 60)} h ago`
+  return `${Math.round(mins / 1440)} days ago`
 }
 
-function Counts({ summary }: { summary: DashboardSummary }) {
-  const c = summary.counts
-  const items: [string, number, string][] = [
-    ['Approved', c.APPROVED, 'border-approved'],
-    ['Awaiting vendor', c.PENDING_VENDOR, 'border-pending'],
-    ['Awaiting staff', c.PENDING_STAFF, 'border-pending'],
-    ['Rejected', c.REJECTED, 'border-rejected'],
-    ['Checking now', c.RUNNING, 'border-line-strong'],
-    ['Errors', c.ERROR, 'border-fail'],
-  ]
+function StatusPill({ status }: { status: RunStatus }) {
+  const s = STATUS[status] ?? { label: status, dot: 'bg-line-strong', pill: 'bg-ground text-ink' }
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-6 border-y-2 border-ink py-6 sm:grid-cols-3 lg:grid-cols-6">
-      {items.map(([label, n, tone]) => (
-        <div key={label} className={`flex flex-col-reverse border-l-4 pl-3 ${tone}`}>
-          <dt className="mt-2 text-sm text-ink-muted">{label}</dt>
-          <dd className="text-4xl leading-none font-bold tabular-nums">{n}</dd>
-        </div>
-      ))}
-    </dl>
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap ${s.pill}`}>
+      <span aria-hidden="true" className={`size-1.5 rounded-full ${s.dot}`} />
+      {s.label}
+    </span>
   )
 }
 
+function RiskCell({ score }: { score: number | null }) {
+  if (score === null) return <span className="text-ink-muted">–</span>
+  const tone = score >= 70 ? 'bg-rejected' : score >= 30 ? 'bg-pending' : 'bg-approved'
+  return (
+    <span className="inline-flex items-center justify-end gap-2.5">
+      <span aria-hidden="true" className="h-1.5 w-14 overflow-hidden rounded-full bg-line">
+        <span className={`block h-full rounded-full ${tone}`} style={{ width: `${Math.max(4, score)}%` }} />
+      </span>
+      <span className="w-7 text-right font-semibold tabular-nums">{score}</span>
+    </span>
+  )
+}
+
+/** The counts, then the same numbers as one proportion bar: the shape of the pipeline. */
+function Counts({ summary }: { summary: DashboardSummary }) {
+  const c = summary.counts
+  const items: [string, number, string][] = [
+    ['Approved', c.APPROVED, 'bg-approved'],
+    ['Awaiting vendor', c.PENDING_VENDOR, 'bg-pending'],
+    ['Awaiting staff', c.PENDING_STAFF, 'bg-warn'],
+    ['Rejected', c.REJECTED, 'bg-rejected'],
+    ['Checking now', c.RUNNING, 'bg-brand'],
+    ['Errors', c.ERROR, 'bg-fail'],
+  ]
+  const total = items.reduce((n, [, v]) => n + v, 0)
+  return (
+    <section aria-label="Vendor checks by status" className="rounded-lg border border-line p-5 sm:p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-lg font-bold">
+          {total} vendor {total === 1 ? 'check' : 'checks'}
+        </p>
+        <p className="text-sm text-ink-muted">Demo data only; evaluation runs are kept apart.</p>
+      </div>
+      {total > 0 && (
+        <div aria-hidden="true" className="mt-4 flex h-3 gap-0.5 overflow-hidden rounded-full">
+          {items
+            .filter(([, v]) => v > 0)
+            .map(([label, v, tone]) => (
+              <span key={label} className={tone} style={{ flexGrow: v }} />
+            ))}
+        </div>
+      )}
+      <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
+        {items.map(([label, n, tone]) => (
+          <div key={label} className="flex flex-col-reverse">
+            <dt className="mt-1 flex items-center gap-1.5 text-sm text-ink-muted">
+              <span aria-hidden="true" className={`size-2 rounded-full ${tone}`} />
+              {label}
+            </dt>
+            <dd className="text-3xl leading-none font-bold tabular-nums">{n}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}
+
+const FILTERS: { value: string; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: 'APPROVED', label: 'Approved' },
+  { value: 'PENDING_VENDOR', label: 'Awaiting vendor' },
+  { value: 'PENDING_STAFF', label: 'Awaiting staff' },
+  { value: 'REJECTED', label: 'Rejected' },
+]
+
 function VendorsTab({ summary }: { summary: DashboardSummary }) {
+  const navigate = useNavigate()
   const [status, setStatus] = useState<string>('')
   const [q, setQ] = useState('')
   const [rows, setRows] = useState<RunSummary[] | null>(null)
@@ -73,7 +130,7 @@ function VendorsTab({ summary }: { summary: DashboardSummary }) {
         .get<RunSummary[]>(`/api/runs?${params}`, ctl.signal)
         .then(setRows)
         .catch(() => {})
-    }, 200)
+    }, 150)
     return () => {
       window.clearTimeout(t)
       ctl.abort()
@@ -83,89 +140,123 @@ function VendorsTab({ summary }: { summary: DashboardSummary }) {
   return (
     <div className="space-y-6">
       <Counts summary={summary} />
-      <div className="flex flex-wrap items-end gap-4">
-        <label className="block">
-          <span className="block text-sm font-semibold">Status</span>
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="mt-1 border border-line-strong bg-page px-3 py-2"
-          >
-            <option value="">All</option>
-            {(['APPROVED', 'PENDING_VENDOR', 'PENDING_STAFF', 'REJECTED', 'RUNNING', 'ERROR'] as RunStatus[]).map((s) => (
-              <option key={s} value={s}>
-                {STATUS[s]?.label}
-              </option>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <fieldset>
+          <legend className="sr-only">Show</legend>
+          <div className="flex flex-wrap gap-1 rounded-lg bg-ground p-1">
+            {FILTERS.map((f) => (
+              <label
+                key={f.value}
+                className={`cursor-pointer rounded-md px-3 py-1.5 text-sm font-semibold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-focus ${
+                  status === f.value ? 'bg-page text-ink shadow-[0_0_0_1px_var(--line)]' : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="status-filter"
+                  value={f.value}
+                  checked={status === f.value}
+                  onChange={() => setStatus(f.value)}
+                  className="sr-only"
+                />
+                {f.label}
+              </label>
             ))}
-          </select>
-        </label>
-        <label className="block min-w-0 flex-1 sm:max-w-xs">
-          <span className="block text-sm font-semibold">Search by company</span>
+          </div>
+        </fieldset>
+        <label className="relative block w-full sm:w-72">
+          <span className="sr-only">Search by company</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="9" cy="9" r="5.5" />
+            <path d="M13.5 13.5L17 17" strokeLinecap="round" />
+          </svg>
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className="mt-1 block w-full border border-line-strong bg-page px-3 py-2"
+            placeholder="Search by company"
+            className="block w-full border border-line-strong bg-page py-2 pr-3 pl-9"
           />
         </label>
       </div>
-      {rows === null ? (
-        <p className="text-ink-muted">Loading…</p>
-      ) : rows.length === 0 ? (
-        <p className="text-ink-muted">No vendor checks match.</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[36rem] text-left">
-            <thead className="border-b border-line-strong text-sm text-ink-muted">
-              <tr>
-                <th className="py-2 pr-3 font-semibold">Company</th>
-                <th className="py-2 pr-3 font-semibold">Status</th>
-                <th className="py-2 pr-3 text-right font-semibold">Risk</th>
-                <th className="py-2 font-semibold">Submitted</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {rows.map((r) => (
-                <tr key={r.id} className="hover:bg-ground">
-                  <td className="py-2 pr-3">
-                    <Link to={`/runs/${r.id}`} className="font-semibold text-brand underline underline-offset-2">
-                      {r.company_name ?? 'Unnamed vendor'}
-                    </Link>
-                    {r.scenario_id && <span className="ml-2 text-sm text-ink-muted">Demo {r.scenario_id}</span>}
-                  </td>
-                  <td className="py-2 pr-3">
-                    <StatusLabel status={r.status} />
-                  </td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{r.risk_score ?? '—'}</td>
-                  <td className="py-2 text-sm text-ink-muted">{formatDateTime(r.created_at)}</td>
+      <div className="overflow-hidden rounded-lg border border-line">
+        {rows === null ? (
+          <p className="px-5 py-8 text-ink-muted">Loading the vendor checks…</p>
+        ) : rows.length === 0 ? (
+          <p className="px-5 py-8 text-ink-muted">No vendor checks match. Clear the search or pick another status.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[40rem] text-left">
+              <thead className="bg-ground text-sm text-ink-muted">
+                <tr>
+                  <th scope="col" className="px-5 py-3 font-semibold">Company</th>
+                  <th scope="col" className="px-3 py-3 font-semibold">Status</th>
+                  <th scope="col" className="px-3 py-3 text-right font-semibold">Risk</th>
+                  <th scope="col" className="px-5 py-3 text-right font-semibold">Submitted</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody className="divide-y divide-line">
+                {rows.map((r) => (
+                  <tr
+                    key={r.id}
+                    onClick={() => navigate(`/runs/${r.id}`)}
+                    className="cursor-pointer transition-colors hover:bg-brand-soft/40"
+                  >
+                    <td className="px-5 py-3.5">
+                      <Link to={`/runs/${r.id}`} className="font-semibold text-ink hover:text-brand" onClick={(e) => e.stopPropagation()}>
+                        {r.company_name ?? 'Unnamed vendor'}
+                      </Link>
+                      {r.scenario_id && <span className="micr ml-3 text-xs text-brand-ink">Demo {r.scenario_id}</span>}
+                    </td>
+                    <td className="px-3 py-3.5">
+                      <StatusPill status={r.status} />
+                    </td>
+                    <td className="px-3 py-3.5 text-right">
+                      <RiskCell score={r.risk_score} />
+                    </td>
+                    <td className="px-5 py-3.5 text-right text-sm whitespace-nowrap text-ink-muted" title={formatDateTime(r.created_at)}>
+                      {ago(r.created_at)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
 
 function PendingTab({ summary }: { summary: DashboardSummary }) {
-  if (summary.pending.length === 0) return <p className="text-ink-muted">Nothing is waiting. Every check has a final decision.</p>
+  if (summary.pending.length === 0)
+    return (
+      <div className="rounded-lg border border-dashed border-line-strong px-6 py-10 text-center">
+        <p className="text-lg font-bold">Nothing is waiting</p>
+        <p className="mt-1 text-ink-muted">Every vendor check has a final decision.</p>
+      </div>
+    )
   return (
     <div>
-      <p className="text-ink-muted">Oldest first: these vendors are waiting on someone.</p>
-      <ol className="mt-4 divide-y divide-line border-y border-line">
+      <p className="text-ink-muted">Longest wait first. Open a row to chase the vendor or decide.</p>
+      <ol className="mt-4 divide-y divide-line overflow-hidden rounded-lg border border-line">
         {summary.pending.map((p) => (
-          <li key={p.run_id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3">
-            <span>
-              <Link to={`/runs/${p.run_id}`} className="font-semibold text-brand underline underline-offset-2">
-                {p.company ?? 'Unnamed vendor'}
-              </Link>
-              <span className="ml-3">
-                <StatusLabel status={p.status} />
+          <li key={p.run_id}>
+            <Link
+              to={`/runs/${p.run_id}`}
+              className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-5 px-5 py-4 transition-colors hover:bg-brand-soft/40 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]"
+            >
+              <span>
+                <span className="block text-2xl leading-none font-bold tabular-nums">{waitText(p.waiting_hours)}</span>
+                <span className="mt-1 block text-xs text-ink-muted">waiting</span>
               </span>
-            </span>
-            <span className="text-sm text-ink-muted">
-              waiting {waitText(p.waiting_hours)} · since {formatDateTime(p.waiting_since)}
-            </span>
+              <span className="min-w-0">
+                <span className="block truncate font-semibold">{p.company ?? 'Unnamed vendor'}</span>
+                <span className="block text-sm text-ink-muted">since {formatDateTime(p.waiting_since)}</span>
+              </span>
+              <span className="col-start-2 mt-2 sm:col-start-3 sm:mt-0">
+                <StatusPill status={p.status} />
+              </span>
+            </Link>
           </li>
         ))}
       </ol>
@@ -176,38 +267,38 @@ function PendingTab({ summary }: { summary: DashboardSummary }) {
 function InsightsTab({ summary }: { summary: DashboardSummary }) {
   const max = Math.max(1, ...summary.top_stuck_reasons.map((r) => r.count))
   return (
-    <div className="space-y-10">
-      <section aria-labelledby="stuck-title">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <section aria-labelledby="stuck-title" className="rounded-lg border border-line p-5 sm:p-6">
         <h3 id="stuck-title" className="text-lg font-bold">
           Why vendors are stuck
         </h3>
-        <p className="text-sm text-ink-muted">The issues behind the checks still waiting on a vendor or staff (top 5).</p>
+        <p className="text-sm text-ink-muted">The issues behind the checks still waiting on a vendor or on staff.</p>
         {summary.top_stuck_reasons.length === 0 ? (
-          <p className="mt-3 text-ink-muted">Nothing is stuck right now.</p>
+          <p className="mt-4 text-ink-muted">Nothing is stuck right now.</p>
         ) : (
-          <ul className="mt-4 space-y-3">
+          <ul className="mt-5 space-y-4">
             {summary.top_stuck_reasons.map((r) => (
               <li key={r.issue_code}>
-                <div className="flex justify-between gap-4 text-sm">
+                <div className="flex justify-between gap-4">
                   <span>{r.label}</span>
                   <span className="font-semibold tabular-nums">{r.count}</span>
                 </div>
-                <div className="mt-1 h-3 bg-ground" aria-hidden="true">
-                  <div className="h-3 bg-pending" style={{ width: `${(r.count / max) * 100}%` }} />
+                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-ground" aria-hidden="true">
+                  <div className="h-full rounded-full bg-brand" style={{ width: `${(r.count / max) * 100}%` }} />
                 </div>
               </li>
             ))}
           </ul>
         )}
       </section>
-      <section aria-labelledby="time-title">
+      <section aria-labelledby="time-title" className="security-print rounded-lg border border-line p-5 sm:p-6">
         <h3 id="time-title" className="text-lg font-bold">
           Average time to approval
         </h3>
-        <p className="mt-1 text-3xl font-bold tabular-nums">
-          {summary.avg_hours_to_approval === null ? '—' : waitText(summary.avg_hours_to_approval)}
+        <p className="mt-4 text-5xl leading-none font-bold tabular-nums">
+          {summary.avg_hours_to_approval === null ? '–' : waitText(summary.avg_hours_to_approval)}
         </p>
-        <p className="text-sm text-ink-muted">From submission to the final approval, by the rules or by staff.</p>
+        <p className="mt-3 text-sm text-ink-muted">From submission to the final approval, whether the rules or a person approved it.</p>
       </section>
     </div>
   )
