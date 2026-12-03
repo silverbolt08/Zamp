@@ -4,9 +4,9 @@ How to show the Vendor Trust Engine live in the interview, and the script for th
 
 ## Pre-flight (10 minutes before)
 
-1. `docker compose up -d` (or open the hosted link). Check **Services online** in the top bar.
+1. Open the hosted link, <https://vendor-trust-engine-production-f7e3491e.up.railway.app> (or `docker compose up -d` locally). Check **Services online** in the top bar.
 2. `.env` has `DEMO_CACHE=on`: the six demo scenarios replay recorded Gemini readings, so they work even if Gemini is slow or out of quota. `EMAIL_PROVIDER=console` unless you want to show a real email (then `resend` with `EMAIL_TO_OVERRIDE` set to your own inbox).
-3. Reset: `cd api; .venv\Scripts\python -m scripts.reset_demo` (deletes demo runs, reseeds the vendor graph). On a hosted link: `POST /api/demo/reset`.
+3. Reset: `cd api; .venv\Scripts\python -m scripts.reset_demo` (deletes demo runs, reseeds the vendor graph). On the hosted link: `Invoke-RestMethod -Method Post https://vendor-trust-engine-production-f7e3491e.up.railway.app/api/demo/reset`.
 4. Warm up: run **Clean vendor** once and open its page (wakes the host, Neo4j and the browser cache). Reset again.
 5. Run `python -m eval.run` once so **Dashboard › Evaluation** has a fresh result.
 6. Open two browser windows: the app, and an empty one for the vendor's portal link.

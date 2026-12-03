@@ -27,30 +27,44 @@ The container listens on `$PORT` (default 8000) and trusts proxy headers.
 | `EMAIL_PROVIDER` | `resend` or `console` |
 | `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_TO_OVERRIDE` | Resend settings (secrets) |
 
-## Render + Neo4j AuraDB Free (the chosen host)
+## Railway + Neo4j AuraDB Free (the chosen host)
 
-`render.yaml` is a Render Blueprint: one Docker web service built from the root `Dockerfile`, and
-a free Postgres 16 database. Neo4j runs on Neo4j AuraDB Free.
+Live: <https://vendor-trust-engine-production-f7e3491e.up.railway.app>
+
+The project on Railway has two services: **vendor-trust-engine** (built from the root `Dockerfile`
+of the GitHub repository) and a **Postgres** database service. Neo4j runs on Neo4j AuraDB Free.
 
 1. **Neo4j Aura:** at <https://console.neo4j.io> create a free AuraDB instance. Save the
    connection URI (`neo4j+s://...`), user (`neo4j`) and the generated password.
-2. **GitHub:** create a private repository and push this branch to it.
-3. **Render:** New → Blueprint → pick the repository. Render reads `render.yaml` and asks for the
-   `sync: false` values: the three Neo4j values, `GEMINI_API_KEY`, and optionally the Resend
-   values. Apply.
-4. Wait for the first deploy (Docker build, about 5 minutes). Open the service URL and check the
-   top bar says **Services online**. Portal links use the service's own https URL
-   (`RENDER_EXTERNAL_URL`) unless `PUBLIC_BASE_URL` is set.
-5. Run HP, E1 and E3 from the demo panel.
+2. **GitHub:** push this branch to the repository (`silverbolt08/Zamp`, branch
+   `build/vendor-trust-engine`).
+3. **Railway:** New project → Deploy from GitHub repo → pick the repository and branch. Then
+   **+ Create → Database → PostgreSQL** in the same project.
+4. **Variables** of the app service (Variables tab):
+   - `DATABASE_URL`: **New Variable → Add Reference** and pick the Postgres service's
+     `DATABASE_URL`. Pick it from the list rather than typing `${{Postgres.DATABASE_URL}}`: a
+     reference to a service or variable that does not exist silently becomes an empty string
+     (the app then logs "DATABASE_URL is empty").
+   - `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD`: the Aura values.
+   - `PUBLIC_BASE_URL`: the service's public https URL (Settings → Networking → Generate Domain).
+   - `LLM_PROVIDER=gemini`, `GEMINI_API_KEY`, `DEMO_CACHE=on`, `EMAIL_PROVIDER=console` (or the
+     Resend values).
+   Only ever add these to the app service, never to the Postgres service: pasting them there
+   overwrites the database's own variables.
+5. Wait for the deploy (Docker build, about 5 minutes). `GET /api/health` should answer
+   `{"status":"ok","postgres":"ok","neo4j":"ok"}`, and the top bar says **Services online**. At
+   startup the app keeps retrying Postgres for up to 90 s (`STARTUP_RETRY_S`) while a fresh
+   database wakes up.
+6. Run HP, E1 and E3 from the demo panel.
 
-Free-tier behaviour to plan the interview around:
+Things to plan the interview around:
 
-- The web service sleeps after 15 minutes without traffic; the first request then takes about a
-  minute. Open the link a few minutes before the demo. A run in progress when it sleeps is
-  marked Interrupted on wake and can be re-run.
-- Free Render Postgres expires 30 days after creation (upgrade or recreate before then).
-- AuraDB Free pauses after a few days without use; resume it in the Aura console. Free instances
-  also have a node limit far above what the demo needs.
+- Railway bills by usage (the trial credit, then about $5 a month); the service does not sleep.
+- AuraDB Free pauses after a few days without use; resume it in the Aura console.
+- Deleting a service or volume on Railway is staged: apply it with **Deploy** in the bar at the
+  top of the canvas. A volume can only be deleted after the service using it is gone.
+
+`render.yaml` (a Render Blueprint) is kept as an alternative; it is not what serves the live link.
 
 ## After the first deploy
 

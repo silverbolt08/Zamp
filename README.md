@@ -2,6 +2,8 @@
 
 When a new supplier wants to be paid by your company, someone has to check they are who they say they are: that the GST certificate, PAN card, bank proof and address proof belong to the same real business, that the bank account is the company's own, that the company is not on a terrorism or sanctions list, and that it is not quietly connected to a vendor you already turned away. The Vendor Trust Engine does that check in about ten seconds for the Indian market. It reads the documents, cross-checks them against the form, the GST registry, the UN and MHA watchlists and a graph of every vendor it has seen, and then either approves the vendor, rejects it, asks the vendor for exactly what is missing through a secure upload link, or hands it to a person with the evidence laid out.
 
+**Live demo:** <https://vendor-trust-engine-production-f7e3491e.up.railway.app> (Railway + Neo4j AuraDB; see `DEPLOY.md`).
+
 **AI reads documents and writes messages. Fixed rules make every decision.** The language model (Gemini) turns each uploaded document into fields, and rewrites the "here is what we still need" email in a friendly tone. It never decides anything: every outcome comes from rules in `api/vte/decision.py` that a reviewer can read, and every rule's wording is shown next to its evidence on the run page.
 
 ## What it does
@@ -135,4 +137,4 @@ Staff accounts and roles; the real GSTN and bank-account (penny-drop) verificati
 
 The owner previously co-built [Udyam Digital](https://github.com/adityamalik24/udyam-digital), a KYC project whose ideas (GSTIN checksum, PAN-from-GSTIN, OCR preprocessing, file-edit forensics) informed this design. No code was copied from it.
 
-See `DECISIONS.md` for every design decision and the alternatives considered, `DEMO.md` for the interview runbook and video script, and `DEPLOY.md` for hosting.
+See `DECISIONS.md` for every design decision and the alternatives considered, `DEMO.md` for the interview runbook and video script, and `DEPLOY.md` for hosting (Railway).
